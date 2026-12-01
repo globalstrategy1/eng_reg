@@ -1,0 +1,4 @@
+beautifulsoup4==4.12.3
+soupsieve==2.6
+olefile==0.47
+holidays==0.109

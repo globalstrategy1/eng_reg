@@ -1,0 +1,10 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "SiteBucketList", "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::krx-translation-review-166828110213" },
+    { "Sid": "SiteBucketObjects", "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::krx-translation-review-166828110213/*" },
+    { "Sid": "LambdaCode", "Effect": "Allow", "Action": ["lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration"],
+      "Resource": ["arn:aws:lambda:ap-southeast-2:166828110213:function:krx-decisions-api", "arn:aws:lambda:ap-southeast-2:166828110213:function:krx-update-detector"] },
+    { "Sid": "CacheRefresh", "Effect": "Allow", "Action": ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"], "Resource": "arn:aws:cloudfront::166828110213:distribution/E2N4ZLMGLGSPMG" }
+  ]
+}

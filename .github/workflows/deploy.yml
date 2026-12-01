@@ -1,0 +1,91 @@
+# main 브랜치에 push 하면 AWS(ap-southeast-2)에 자동 배포합니다.
+#  - site/            → S3 버킷 (CloudFront로 서비스) + CloudFront 캐시 비우기
+#  - lambda/api/      → Lambda krx-decisions-api
+#  - lambda/detector/ → Lambda krx-update-detector
+# AWS 접근은 GitHub OIDC로 IAM 역할(krx-github-deploy)을 잠깐 빌려 씁니다. 저장소에 AWS 키를 두지 않습니다.
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "lambda/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-2
+  ROLE_ARN: arn:aws:iam::166828110213:role/krx-github-deploy
+  BUCKET: krx-translation-review-166828110213
+  DISTRIBUTION_ID: E2N4ZLMGLGSPMG
+  API_FUNCTION: krx-decisions-api
+  DETECTOR_FUNCTION: krx-update-detector
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: JavaScript syntax
+        run: for f in site/*.js; do node --check "$f"; done
+      - name: Python syntax
+        run: python -m py_compile lambda/api/*.py lambda/detector/*.py
+      - name: JSON files parse
+        run: python -c "import json,glob; [json.load(open(f, encoding='utf-8')) for f in glob.glob('site/**/*.json', recursive=True)]"
+      - name: No secrets in the repository
+        run: |
+          if grep -rnE "AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|Basic [A-Za-z0-9+/=]{12,}'" site lambda infra; then
+            echo "::error::비밀번호나 키로 보이는 값이 있습니다. 저장소에 넣지 마세요."; exit 1
+          fi
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Build Lambda packages
+        run: |
+          mkdir -p build/api build/detector
+          cp lambda/api/*.py build/api/
+          cp lambda/detector/*.py build/detector/
+          pip install --quiet --no-compile --target build/detector -r lambda/detector/requirements.txt
+          (cd build/api && zip -qr ../api.zip .)
+          (cd build/detector && zip -qr ../detector.zip . -x '*__pycache__*')
+
+      - name: Deploy API Lambda
+        run: |
+          aws lambda update-function-code --function-name "$API_FUNCTION" --zip-file fileb://build/api.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name "$API_FUNCTION"
+
+      - name: Deploy detector Lambda
+        run: |
+          aws lambda update-function-code --function-name "$DETECTOR_FUNCTION" --zip-file fileb://build/detector.zip --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name "$DETECTOR_FUNCTION"
+
+      - name: Upload site
+        run: |
+          # uploads/ 는 대비표 임시 업로드 폴더라 동기화에서 제외합니다.
+          aws s3 sync site "s3://$BUCKET" --delete --exclude "uploads/*" --exclude "*.md" --only-show-errors
+          for f in $(cd site && find . -name '*.md' | sed 's#^\./##'); do
+            aws s3 cp "site/$f" "s3://$BUCKET/$f" --content-type "text/markdown; charset=utf-8" --only-show-errors
+          done
+
+      - name: Refresh CloudFront cache
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" --query Invalidation.Status --output text

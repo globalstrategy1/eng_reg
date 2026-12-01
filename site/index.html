@@ -1,0 +1,480 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>KRX 영문 규정 작업판</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review desk for a translation team, used on tablets in meetings
+   IDEA a proofreader's redline sheet: source, translation, correction, then a stamp (채택 / 보류 / 기각)
+   PICTURE the open decision card itself, with three large stamp buttons
+   COLOUR oxford blue bar, white desk, magenta for corrections; green/amber/grey stamps; night #070f26
+   TYPE Red Hat Display + Red Hat Text, Noto Sans KR for Hangul
+   LAYOUT tablet/laptop: queue left (360px) + card right; phone: queue, tap opens card with back */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0f1730,#e8ecf6);--mute:light-dark(#5a6378,#9aa4bd);--line:light-dark(#e1e5ee,#1f2b4b);--panel:light-dark(#f5f7fb,#0d1834);--band:#0b1f4b;--acc:#e0115f;--mark:light-dark(#fde2ec,#4a1530);--ok:#0a8a57;--hold:#d98e04;--no:#6b7385;--sel:light-dark(#e8eeff,#16244a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Red Hat Text','Noto Sans KR',system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{height:100%;display:flex;flex-direction:column}
+.bar{background:var(--band);color:#fff;padding:10px max(3vw,16px,env(safe-area-inset-right,0px)) 10px max(3vw,16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.bar h1{font:800 20px/1.1 'Red Hat Display','Noto Sans KR',sans-serif;letter-spacing:-.02em;margin:0;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid rgba(255,255,255,.3);background:transparent;color:#dfe6f7;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
+.tab[aria-selected=true]{background:#fff;color:var(--band);border-color:#fff;font-weight:700}
+.tab small{opacity:.75;margin-left:4px}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:#c6d0ea;white-space:nowrap}
+.prog .pb{width:120px;height:8px;background:rgba(255,255,255,.18);display:flex}
+.prog .pb i{display:block;height:100%}
+.btn{border:1px solid var(--line);background:var(--bg);padding:8px 12px;min-height:40px;cursor:pointer;font-weight:500}
+.bar .btn{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+.btn:hover{border-color:var(--ink)}.bar .btn:hover{border-color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.filters[hidden]{display:none}
+.filters{border-bottom:1px solid var(--line);padding:10px max(3vw,16px,env(safe-area-inset-right,0px)) 10px max(3vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input[type=search]{flex:1 1 220px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;min-height:40px;font-size:16px}
+.filters select{border:1px solid var(--line);background:var(--bg);padding:8px;min-height:40px;max-width:15em}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;padding:8px 11px;min-height:38px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.main{flex:1 1 auto;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);min-height:0}
+.list{border-right:1px solid var(--line);overflow-y:auto;min-height:0}
+.lhead{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute);z-index:1}
+.item{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.item:hover{background:var(--panel)}
+.item[aria-current=true]{background:var(--sel)}
+.dot{width:10px;height:10px;border:2px solid var(--line);margin-top:6px}
+.dot.accept{background:var(--ok);border-color:var(--ok)}.dot.hold{background:var(--hold);border-color:var(--hold)}.dot.reject{background:var(--no);border-color:var(--no)}
+.it1{font-weight:700;font-size:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+.it2{font-size:13.5px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sev{font-size:12px;font-weight:700;padding:0 5px}
+.sev.상{background:var(--acc);color:#fff}.sev.중{background:#f2b632;color:#2a1d00}.sev.하{background:var(--line)}
+.chk{font-size:12px;color:var(--hold);font-weight:700}
+.detail{overflow-y:auto;min-height:0;padding:20px max(3vw,16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) clamp(16px,3vw,36px)}
+.back{display:none}
+.dh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:6px}
+.dh h2{font:800 clamp(22px,2.4vw,28px)/1.15 'Red Hat Display','Noto Sans KR',sans-serif;letter-spacing:-.02em;margin:0}
+.meta{color:var(--mute);font-size:14px}
+.desc{font-size:16px;margin:10px 0 16px;max-width:80ch}
+.blk{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.blk .lb{font-size:13px;color:var(--mute);padding-top:2px}
+.blk p{margin:0;font-size:15.5px;line-height:1.65;overflow-wrap:anywhere}
+.blk.fix p{color:var(--acc);font-weight:700}
+mark{background:var(--mark);color:inherit;padding:0 2px}
+label.f{display:block;font-size:13px;color:var(--mute);margin:14px 0 4px}
+textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:10px;font-size:16px;min-height:64px;resize:vertical}
+.stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);z-index:2}
+.stamp{min-height:64px;border:2px solid var(--line);background:var(--bg);font:700 18px/1 'Red Hat Display','Noto Sans KR',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.stamp small{font:500 12px 'Red Hat Text',sans-serif;color:var(--mute)}
+.stamp.accept{border-color:var(--ok);color:var(--ok)}.stamp.hold{border-color:var(--hold);color:var(--hold)}.stamp.reject{border-color:var(--no);color:var(--no)}
+.stamp.on.accept{background:var(--ok);color:#fff}.stamp.on.hold{background:var(--hold);color:#fff}.stamp.on.reject{background:var(--no);color:#fff}
+.stamp.on small{color:inherit;opacity:.85}
+.stamp:disabled{opacity:.4;cursor:default}
+.nav{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
+.who{font-size:13.5px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.who img{width:22px;height:22px;border-radius:50%}
+.vars{display:grid;gap:8px;margin:8px 0 4px}
+.var{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;border:1px solid var(--line);padding:10px 12px;cursor:pointer}
+.var input{width:20px;height:20px;margin-top:2px}
+.var.sel{border-color:var(--ink);background:var(--panel)}
+.var b{font-size:15px}.var .c{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.var .r{font-size:13px;color:var(--mute)}.var .e{font-size:13.5px;color:var(--mute);margin-top:4px}
+.avoid{color:var(--acc);font-size:12px;font-weight:700;margin-left:6px}
+.recb{color:var(--ok);font-size:12px;font-weight:700;margin-left:6px}
+.custom{display:flex;gap:8px;align-items:center}
+.custom input[type=text]{flex:1;border:1px solid var(--line);background:var(--bg);padding:9px;font-size:16px;min-height:42px}
+.banner{font-size:13.5px;padding:8px max(3vw,16px);background:var(--mark);display:none}
+.banner.show{display:block}
+.empty{padding:40px 20px;color:var(--mute);text-align:left}
+.bulk{display:flex;gap:6px;align-items:center}
+.bulk .btn{min-height:32px;padding:4px 8px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);padding:0 4px}
+.app.home .main{grid-template-columns:minmax(0,1fr)}.app.home .list{display:none}.app.home .detail{display:block}
+.hwrap{max-width:1100px}
+.hhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:14px}
+.hhead h2{font:800 clamp(24px,2.6vw,32px)/1.1 'Red Hat Display','Noto Sans KR',sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.hstats{display:grid;grid-template-columns:repeat(3,auto);gap:1px;background:var(--line);border:1px solid var(--line)}
+.hstats div{background:var(--bg);padding:10px 16px;display:grid}.hstats b{font:800 22px/1.1 'Red Hat Display',sans-serif;font-variant-numeric:tabular-nums}.hstats span{font-size:13px;color:var(--mute)}
+.hbar{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:-20px;background:var(--bg);padding:10px 0;z-index:2;border-bottom:1px solid var(--line)}
+.hbar input{flex:1 1 260px;border:1px solid var(--line);background:var(--bg);padding:9px 12px;font-size:16px;min-height:44px}
+.hsec{margin-top:22px}.hsec h3{font:700 20px/1.2 'Red Hat Display','Noto Sans KR',sans-serif;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.rsec{padding:8px 0 10px;border-bottom:1px solid var(--line)}.rsec h4{font-size:16px;margin:6px 0}.rsec p{margin:6px 0;max-width:80ch}
+.rl{margin:4px 0;padding-left:1.3em}.rl li{margin:4px 0}
+.rt{border-collapse:collapse;width:100%;font-size:14.5px;margin:6px 0}.rt th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:7px 8px}.rt td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.ten{font-weight:700;color:var(--ok)}.tst{font-size:12px;font-weight:700;padding:1px 6px;background:var(--line)}.tst.ok{background:var(--ok);color:#fff}
+.btn.up{display:inline-flex;align-items:center}.btn.up.dis{opacity:.45;pointer-events:none}
+.chk-panel{border:2px solid var(--ink);padding:12px 14px;margin:6px 0 18px}.chk-h{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+.chk-c{display:flex;gap:14px;margin:6px 0;font-weight:700}.c상{color:var(--acc)}.c중{color:var(--hold)}.c하{color:var(--mute)}
+.chk-list{display:flex;flex-wrap:wrap;gap:4px 14px}.chk-list .lnk span{margin-left:4px;font-weight:700}
+.vh{background:#ffe94d;color:#1a1400}.vhs{background:#ffe94d;color:#1a1400}.vnh{text-decoration:underline wavy var(--acc) 2px;text-underline-offset:3px;background:light-dark(#ffe6ee,#3a1020)}
+.old.vendor{border-left:3px solid #f2c200}
+.iss{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px;font-size:14px}.iss li{padding:6px 8px;background:var(--panel);border-left:3px solid var(--line)}.iss b{margin-right:6px}
+.iss .i상{border-left-color:var(--acc)}.iss .i상 b{color:var(--acc)}.iss .i중{border-left-color:var(--hold)}.iss .i중 b{color:var(--hold)}
+@media(max-width:700px){.hhead{grid-template-columns:minmax(0,1fr)}.hstats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.same{color:var(--mute);opacity:.55}.kchg{background:#ffe94d;color:#1a1400;padding:0 1px}
+.sint{border:1px solid var(--line);font-size:14.5px;line-height:1.6}.sinh,.sinr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sinh span{padding:6px 10px;font-size:13px;color:var(--mute);background:var(--panel);border-bottom:1px solid var(--line)}.sinr>div{padding:6px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}.sinr>div+div,.sinh span+span{border-left:1px solid var(--line)}
+.vsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.vstep{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;border:1px solid var(--line);padding:14px;align-items:start}.vstep .btn,.vstep select{margin-top:8px}.vstep select{width:100%;border:1px solid var(--line);background:var(--bg);padding:9px;font-size:16px;min-height:42px}
+.vn{width:32px;height:32px;display:grid;place-items:center;background:var(--band);color:#fff;font:800 16px 'Red Hat Display',sans-serif}
+.okline{color:var(--ok);font-weight:700;font-size:14px;margin-top:6px}
+.vt{font-size:14px}.vt td{vertical-align:top}
+.btn.big{min-height:52px;padding:8px 26px;font-size:16px}
+details.alt{margin-top:22px;border-top:1px solid var(--line);padding-top:8px}
+.aibox{border:1px solid #b9c6ff;background:light-dark(#f4f6ff,#101a3a);padding:10px 12px;margin-top:10px}.aiov{margin:4px 0 8px;font-weight:500}
+.ail{margin:0;padding-left:1.3em;display:grid;gap:10px;font-size:14px}.ail li{padding-left:2px}.ail .i상>div:first-child b{color:var(--acc)}.ail .i중>div:first-child b{color:var(--hold)}
+.aiq{margin:3px 0;overflow-wrap:anywhere}.air{color:var(--mute);margin-top:3px}
+@media(max-width:900px){.vsteps{grid-template-columns:minmax(0,1fr)}}
+.wfbtns{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.wfbtns .btn{flex:1;min-height:44px}.btn.on{border-color:var(--ink);font-weight:700}
+.wfg{display:flex;justify-content:space-between;padding:10px 14px 6px;font-size:13px;color:var(--mute);font-weight:700;border-bottom:1px solid var(--line);background:var(--panel)}
+.wfe{padding:8px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.dot.st0{border-color:var(--acc)}.dot.st1{background:#8fb0ff;border-color:#8fb0ff}.dot.st2{background:var(--hold);border-color:var(--hold)}.dot.st3{background:#7b5cff;border-color:#7b5cff}.dot.st4{background:var(--ok);border-color:var(--ok)}
+.steps{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.steps button{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);font-weight:500;cursor:pointer;font-size:14px}
+.steps button.past{background:var(--panel);color:var(--mute)}.steps button.now{background:var(--band);color:#fff;border-color:var(--band);font-weight:700}
+.wfrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;margin:8px 0}
+.wfrow label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.wfrow input,.wfrow select,.art input[type=text]{border:1px solid var(--line);background:var(--bg);padding:9px;font-size:16px;min-height:42px;width:100%}
+.pick{position:relative;display:block}.picklist{position:absolute;left:0;right:0;top:100%;background:var(--bg);border:1px solid var(--line);z-index:5;display:grid}.picklist:empty{display:none}
+.pk{border:0;border-bottom:1px solid var(--line);background:var(--bg);text-align:left;padding:10px;min-height:42px;cursor:pointer}
+.wfstat{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:12px 0}.wfstat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fixc{color:var(--acc);font-weight:700}
+.wftools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.btn.primary{background:var(--band);color:#fff;border-color:var(--band);font-weight:700}
+.art{border-top:2px solid var(--ink);padding:14px 0 18px}
+.arth{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px;font-size:16px}
+.chg{font-size:12px;font-weight:700;padding:1px 6px;color:#fff}.chg.new{background:var(--ok)}.chg.modified{background:var(--hold)}.chg.deleted{background:var(--no)}
+.rok{font-size:12px;font-weight:700;color:var(--ok)}.rfix{font-size:12px;font-weight:700;color:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.lb2{font-size:13px;color:var(--mute);margin:6px 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dif,.old{font-size:15px;line-height:1.65;overflow-wrap:anywhere;background:var(--panel);padding:10px 12px}
+del{background:light-dark(#ffe1e1,#4a1a1a);color:light-dark(#9b1c1c,#ffb4b4)}ins{background:light-dark(#dcf5e6,#123b26);color:light-dark(#0b5d34,#9be8bb);text-decoration:none}
+details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute);padding:6px 0}
+.lnk{border:0;background:none;color:#1a4fd0;cursor:pointer;font-size:13.5px;padding:4px 2px;min-height:32px}.lnk:disabled{opacity:.4}
+.rv{display:flex;gap:8px;margin-top:10px}.rv .btn{flex:1;min-height:48px;font-weight:700}
+.rvok.on{background:var(--ok);color:#fff;border-color:var(--ok)}.rvfix.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.wfnext{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}.wfnext .btn{min-height:52px;padding:8px 20px}
+.confirm{border:2px solid var(--acc);padding:14px;margin:12px 0}.confirm p{margin:6px 0 10px}
+.chl{columns:2;font-size:14px;padding-left:1.1em}
+.stack td:nth-child(2),.stack td:nth-child(3){white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:8px}td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+@media(max-width:1099px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.steps{grid-template-columns:repeat(5,minmax(0,1fr))}.steps button{font-size:12px;padding:2px}.chl{columns:1}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12.5px;flex:0 0 6em}}
+
+@media(max-width:899px){.main{grid-template-columns:minmax(0,1fr)}.list{border-right:0}.detail{display:none}.app.open .list{display:none}.app.open .detail{display:block}.app.open .filters{display:none}.back{display:inline-flex}.prog .pb{width:70px}}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto}.tabs{grid-column:1/-1;grid-row:2}.bar h1{font-size:18px}.prog span.t{display:none}.blk{grid-template-columns:minmax(0,1fr);gap:2px}.stamp{min-height:56px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div class=app id=app>
+<header class=bar>
+<h1>KRX 영문 규정 작업판</h1>
+<div class=tabs role=tablist>
+<button class=tab id=tab-home role=tab aria-selected=false data-tab=home>홈</button>
+<button class=tab id=tab-terms role=tab aria-selected=true data-tab=terms>용어 통일<small id=n-terms></small></button>
+<button class=tab id=tab-finds role=tab aria-selected=false data-tab=finds>수정 목록<small id=n-finds></small></button>
+<button class=tab id=tab-upd role=tab aria-selected=false data-tab=upd>개정 번역<small id=n-upd></small></button>
+</div>
+<div class=prog><span class=t id=progtxt>불러오는 중</span><div class=pb id=pb></div><button class=btn id=export hidden>CSV 내보내기</button></div>
+</header>
+<div class=banner id=banner></div>
+<div class=filters id=filters>
+<input type=search id=q placeholder="규정·조문·용어·문구 검색" autocomplete=off>
+<select id=fcat aria-label="유형"></select>
+<select id=freg aria-label="규정"></select>
+<div class=seg id=fstat role=group aria-label="결정 상태">
+<button data-s=all aria-pressed=true>전체</button><button data-s=open aria-pressed=false>미결정</button><button data-s=accept aria-pressed=false>채택</button><button data-s=hold aria-pressed=false>보류</button><button data-s=reject aria-pressed=false>기각</button>
+</div>
+</div>
+<div class=main>
+<nav class=list id=list aria-label="검토 대상"></nav>
+<main class=detail id=detail></main>
+</div>
+</div>
+<div class=toast id=toast></div>
+
+<script src="aws-runtime.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="docx.js"></script>
+<script src="hwp.js"></script>
+<script src="home.js"></script>
+<script src="workflow.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem('krxdec:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('krxdec:' + k, JSON.stringify(v)); } catch (e) {} } };
+const LABEL = { accept: '채택', hold: '보류', reject: '기각' };
+const TLABEL = { accept: '확정', hold: '보류', reject: '현행 유지' };
+
+let updOpen = 0, F = [], G = [], dec = {}, db = null, user = null, me = null, canWrite = true, localMode = false;
+let tab = LS.get('tab', 'home'), cur = { terms: LS.get('cur-terms', null), finds: LS.get('cur-finds', null) };
+let filt = { q: '', cat: '', reg: '', s: 'all' }, bulkArm = false, autoNext = LS.get('auto', true);
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1800); }
+function banner(t) { const b = $('#banner'); b.textContent = t || ''; b.classList.toggle('show', !!t); }
+
+const items = () => tab === 'terms' ? G : tab === 'finds' ? F : [];
+function visible() {
+  const q = filt.q.trim().toLowerCase();
+  return items().filter(x => {
+    const d = dec[x.id], st = d ? d.status : 'open';
+    if (filt.s !== 'all' && st !== filt.s) return false;
+    if (tab === 'finds') {
+      if (filt.cat && x.type !== filt.cat) return false;
+      if (filt.reg && x.reg !== filt.reg) return false;
+      if (q && !(x.reg + ' ' + x.regEn + ' ' + x.art + ' ' + x.type + ' ' + x.desc + ' ' + x.ko + ' ' + x.en).toLowerCase().includes(q)) return false;
+    } else {
+      if (filt.cat && x.pri !== filt.cat) return false;
+      if (q && !(x.ko + ' ' + x.rec + ' ' + x.why + ' ' + x.vars.map(v => v.v + ' ' + v.regs).join(' ')).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function fillFilters() {
+  const fc = $('#fcat'), fr = $('#freg');
+  if (tab === 'finds') {
+    const types = [...new Set(F.map(f => f.type))];
+    const cnt = t => F.filter(f => f.type === t).length;
+    fc.innerHTML = '<option value="">모든 유형</option>' + types.sort((a, b) => cnt(b) - cnt(a)).map(t => `<option value="${esc(t)}">${esc(t)} (${cnt(t)})</option>`).join('');
+    const regs = [...new Set(F.map(f => f.reg))].sort();
+    fr.innerHTML = '<option value="">모든 규정</option>' + regs.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+    fr.hidden = false;
+  } else {
+    fc.innerHTML = '<option value="">모든 우선순위</option>' + ['상', '중', '하'].map(p => `<option value="${p}">우선순위 ${p}</option>`).join('');
+    fr.hidden = true;
+  }
+  fc.value = filt.cat; fr.value = filt.reg;
+}
+
+function progress() {
+  const done = arr => arr.filter(x => dec[x.id]).length;
+  const a = tab === 'home' ? G.concat(F) : items(), d = done(a);
+  const c = s => a.filter(x => dec[x.id] && dec[x.id].status === s).length;
+  $('#progtxt').textContent = `${d} / ${a.length} 결정`;
+  const pct = n => (n / Math.max(1, a.length) * 100).toFixed(2) + '%';
+  $('#pb').innerHTML = `<i style="width:${pct(c('accept'))};background:#22c27f"></i><i style="width:${pct(c('hold'))};background:#f2b632"></i><i style="width:${pct(c('reject'))};background:#a9b1c4"></i>`;
+  $('#n-terms').textContent = `${done(G)}/${G.length}`;
+  $('#n-finds').textContent = `${done(F)}/${F.length}`;
+}
+
+function renderList() {
+  const v = visible();
+  const open = v.filter(x => !dec[x.id]).length;
+  const bulk = tab === 'finds' && open > 0 && canWrite
+    ? `<span class=bulk><button class=btn id=bulk>${bulkArm ? `미결정 ${open}건 모두 채택할까요?` : `미결정 ${open}건 일괄 채택`}</button>${bulkArm ? '<button class=btn id=bulk-yes>예</button><button class=btn id=bulk-no>취소</button>' : ''}</span>` : '';
+  const rows = v.map(x => {
+    const d = dec[x.id], cls = d ? d.status : '';
+    if (tab === 'finds') {
+      return `<button class=item data-id="${x.id}" aria-current="${cur.finds === x.id}"><span class="dot ${cls}"></span><span><span class=it1><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}${x.chk ? '<span class=chk>확인 필요</span>' : ''}</span><span class=it2>${esc(x.type)} · ${esc(x.desc)}</span></span></button>`;
+    }
+    const chosen = d && d.choice ? ` → ${esc(d.choice)}` : '';
+    return `<button class=item data-id="${x.id}" aria-current="${cur.terms === x.id}"><span class="dot ${cls}"></span><span><span class=it1><span class="sev ${esc(x.pri)}">${esc(x.pri)}</span>${esc(x.ko)}</span><span class=it2>권고 ${esc(x.rec)}${chosen}</span></span></button>`;
+  }).join('');
+  $('#list').innerHTML = `<div class=lhead><span>${v.length}건 표시</span>${bulk}</div>` + (rows || '<div class=empty>조건에 맞는 항목이 없습니다. 필터를 바꿔 보세요.</div>');
+}
+
+async function whoLine(d) {
+  if (!d) return '아직 결정하지 않았습니다.';
+  let nm = '', av = '';
+  if (user && d.by) { const ps = await user.profiles([d.by]); const p = ps[d.by]; nm = p ? (p.isMe ? '나' : (p.name || '팀원')) : '팀원'; av = p ? p.avatarUrl : ''; }
+  const t = d.at ? new Date(d.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return `${av ? `<img alt="" src="${esc(av)}">` : ''}<span>${esc((tab === 'terms' ? TLABEL : LABEL)[d.status])} · ${esc(nm || (localMode ? '이 기기' : '팀원'))} · ${esc(t)}</span>`;
+}
+
+function curItem() { const id = cur[tab]; return items().find(x => x.id === id) || null; }
+
+async function renderDetail() {
+  const x = curItem(), el = $('#detail');
+  if (!x) { el.innerHTML = `<div class=empty><h2 style="margin:0 0 8px">항목을 고르세요</h2>왼쪽 목록에서 항목을 누르면 국문·영문·수정 권고를 보고 결정할 수 있습니다. 단축키: <kbd>1</kbd> ${tab === 'terms' ? '확정' : '채택'} · <kbd>2</kbd> 보류 · <kbd>3</kbd> ${tab === 'terms' ? '현행 유지' : '기각'} · <kbd>J</kbd>/<kbd>K</kbd> 다음/이전</div>`; return; }
+  const d = dec[x.id];
+  const L = tab === 'terms' ? TLABEL : LABEL;
+  const stamp = s => `<button class="stamp ${s}${d && d.status === s ? ' on' : ''}" data-stamp="${s}" ${canWrite ? '' : 'disabled'}>${L[s]}<small>${s === 'accept' ? (tab === 'terms' ? '선택한 표현으로 통일' : '권고대로 수정') : s === 'hold' ? '추가 확인' : (tab === 'terms' ? '바꾸지 않음' : '수정하지 않음')}</small></button>`;
+  let body;
+  if (tab === 'finds') {
+    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}</h2><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span>${x.chk ? '<span class=chk>확인 필요</span>' : ''}</div>
+<div class=meta>${esc(x.cat)} · ${esc(x.type)} · ${esc(x.regEn)}</div>
+<p class=desc>${esc(x.desc)}</p>
+${x.ko ? `<div class=blk><span class=lb>국문</span><p>${esc(x.ko)}</p></div>` : ''}
+${x.en ? `<div class=blk><span class=lb>영문</span><p>${esc(x.en)}</p></div>` : ''}
+<div class="blk fix"><span class=lb>수정 권고</span><p>${esc(x.fix)}</p></div>
+<label class=f for=final>최종 수정안 (비워 두면 권고안대로)</label><textarea id=final ${canWrite ? '' : 'disabled'} placeholder="권고안과 다르게 고칠 때만 입력">${esc(d && d.final || '')}</textarea>`;
+  } else {
+    const choice = d && d.choice || '';
+    const opts = [{ v: x.rec, rec: true, c: null }].concat(x.vars.filter(v => !x.rec.toLowerCase().startsWith(v.v.split(' (')[0].toLowerCase())).map(v => ({ v: v.v, c: v.c, regs: v.regs, avoid: v.avoid, ex: v.ex, loc: v.loc })));
+    const recVar = x.vars.find(v => x.rec.toLowerCase().startsWith(v.v.split(' (')[0].toLowerCase()));
+    const isCustom = choice && !opts.some(o => o.v === choice);
+    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.ko)}</h2><span class="sev ${esc(x.pri)}">우선순위 ${esc(x.pri)}</span></div>
+<p class=desc>${esc(x.why)}</p>
+<label class=f>통일할 영문 표현</label>
+<div class=vars role=radiogroup>
+${opts.map((o, i) => { const sel = choice ? choice === o.v : o.rec; return `<label class="var${sel ? ' sel' : ''}"><input type=radio name=ch value="${esc(o.v)}" ${sel ? 'checked' : ''} ${canWrite ? '' : 'disabled'}><span><b>${esc(o.v)}</b>${o.rec ? '<span class=recb>권고</span>' : ''}${o.avoid ? '<span class=avoid>바꿔야 할 표현</span>' : ''}${o.rec && recVar ? `<div class=r>현재 ${recVar.c}건: ${esc(recVar.regs)}</div><div class=e>예) ${esc(recVar.loc)}: ${esc(recVar.ex)}</div>` : ''}${o.regs ? `<div class=r>${esc(o.regs)}</div>` : ''}${o.ex ? `<div class=e>예) ${esc(o.loc)}: ${esc(o.ex)}</div>` : ''}</span><span class=c>${o.c != null ? o.c + '건' : (recVar ? recVar.c + '건' : '')}</span></label>`; }).join('')}
+<label class="var${isCustom ? ' sel' : ''}"><input type=radio name=ch value="__custom" ${isCustom ? 'checked' : ''} ${canWrite ? '' : 'disabled'}><span class=custom><input type=text id=customv placeholder="직접 입력" value="${esc(isCustom ? choice : '')}" ${canWrite ? '' : 'disabled'}></span><span></span></label>
+</div>`;
+  }
+  el.innerHTML = body + `
+<label class=f for=note>메모</label><textarea id=note ${canWrite ? '' : 'disabled'} placeholder="결정 근거, 확인할 사항">${esc(d && d.note || '')}</textarea>
+<div class=stamps>${stamp('accept')}${stamp('hold')}${stamp('reject')}</div>
+<div class=nav><div class=who id=who></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class=meta style="display:flex;gap:6px;align-items:center"><input type=checkbox id=auto ${autoNext ? 'checked' : ''}> 결정 후 다음 미결정으로</label>${d && canWrite ? '<button class=btn id=undo>결정 취소</button>' : ''}<button class=btn id=prev>이전</button><button class=btn id=next>다음</button></div></div>`;
+  $('#who').innerHTML = await whoLine(d);
+}
+
+function render() {
+  $('#app').classList.toggle('home', tab === 'home');
+  if (tab === 'home') { $('#filters').hidden = true; $('#export').hidden = true; progress(); if (window.KRXHOME) KRXHOME.render(); return; }
+  const up = tab === 'upd';
+  $('#filters').hidden = up; $('#export').hidden = up || !F.length;
+  if (up) { if (window.KRXWF) KRXWF.render(); return; }
+  progress(); renderList(); renderDetail();
+}
+
+function select(id, open = true) {
+  cur[tab] = id; LS.set('cur-' + tab, id);
+  if (open) $('#app').classList.add('open');
+  renderList(); renderDetail(); $('#detail').scrollTop = 0;
+  const it = document.querySelector(`.item[data-id="${id}"]`); if (it) it.scrollIntoView({ block: 'nearest' });
+}
+function step(dir, onlyOpen) {
+  const v = visible(); if (!v.length) return;
+  let i = v.findIndex(x => x.id === cur[tab]);
+  for (let n = 0; n < v.length; n++) {
+    i = (i + dir + v.length) % v.length;
+    if (!onlyOpen || !dec[v[i].id]) return select(v[i].id);
+  }
+  toast('미결정 항목이 더 없습니다');
+}
+
+async function save(id, body) {
+  if (localMode) { dec[id] = body; LS.set('local-dec', dec); render(); return true; }
+  try { await db.doc('decisions/' + id).set(body); return true; }
+  catch (e) {
+    if (e && e.code === 'invalid_argument') { canWrite = false; banner('이 문서에서 결정을 저장할 권한이 없습니다. 보기 전용으로 표시합니다.'); render(); }
+    else if (e && e.code === 'quota_exceeded') toast('저장 공간이 가득 찼습니다');
+    else toast('저장하지 못했습니다. 잠시 후 다시 눌러 주세요');
+    return false;
+  }
+}
+
+async function decide(status) {
+  const x = curItem(); if (!x || !canWrite) return;
+  const note = ($('#note') || {}).value || '';
+  const body = { status, note, at: new Date().toISOString(), by: me || null, kind: tab };
+  if (tab === 'finds') body.final = ($('#final') || {}).value || '';
+  else {
+    const r = document.querySelector('input[name=ch]:checked');
+    body.choice = r ? (r.value === '__custom' ? ($('#customv').value.trim() || x.rec) : r.value) : x.rec;
+  }
+  if (!localMode) dec[x.id] = body; // optimistic; snapshot confirms
+  const ok = await save(x.id, body);
+  if (!ok) { delete dec[x.id]; render(); return; }
+  toast(`${(tab === 'terms' ? TLABEL : LABEL)[status]}: ${tab === 'terms' ? x.ko : x.reg + ' ' + x.art}`);
+  if (autoNext) step(1, true); else render();
+}
+
+async function undo() {
+  const x = curItem(); if (!x) return;
+  if (localMode) { delete dec[x.id]; LS.set('local-dec', dec); render(); return; }
+  try { await db.doc('decisions/' + x.id).delete(); delete dec[x.id]; render(); } catch (e) { toast('취소하지 못했습니다'); }
+}
+
+async function bulkAccept() {
+  const v = visible().filter(x => !dec[x.id]);
+  bulkArm = false; let n = 0;
+  for (const x of v) {
+    const body = { status: 'accept', note: '일괄 채택', final: '', at: new Date().toISOString(), by: me || null, kind: 'finds' };
+    if (!localMode) dec[x.id] = body;
+    const ok = await save(x.id, body); if (!ok) { delete dec[x.id]; break; }
+    n++; if (n % 10 === 0) { $('#progtxt').textContent = `일괄 채택 중 ${n}/${v.length}`; }
+  }
+  toast(`${n}건 채택했습니다`); render();
+}
+
+async function exportCsv() {
+  const dl = await claude.use('downloads');
+  const ids = [...new Set(Object.values(dec).map(d => d.by).filter(Boolean))];
+  const ps = user && ids.length ? await user.profiles(ids) : {};
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const rows = [['ID', '구분', '규정/용어', '조', '항', '유형', '심각도', '결정', '최종안/통일 표현', '메모', '결정자', '결정 시각', '수정 권고', '국문', '영문'].map(q).join(',')];
+  for (const g of G) { const d = dec[g.id]; rows.push([g.id, '용어 통일', g.ko, '', '', '', g.pri, d ? TLABEL[d.status] : '미결정', d ? d.choice : '', d ? d.note : '', d && d.by ? (ps[d.by] && ps[d.by].name || '') : '', d ? d.at : '', g.rec, '', ''].map(q).join(',')); }
+  for (const f of F) { const d = dec[f.id]; rows.push([f.id, '수정 목록', f.reg, f.art, f.para, f.type, f.sev, d ? LABEL[d.status] : '미결정', d ? (d.final || '') : '', d ? d.note : '', d && d.by ? (ps[d.by] && ps[d.by].name || '') : '', d ? d.at : '', f.fix, f.ko, f.en].map(q).join(',')); }
+  const csv = '﻿' + rows.join('\r\n');
+  if (!dl) { toast('이 화면에서는 파일을 저장할 수 없습니다'); return; }
+  try { await dl.save({ filename: 'KRX_번역수정_결정.csv', data: csv }); } catch (e) { if (e && e.code !== 'declined') toast('파일을 저장하지 못했습니다'); }
+}
+
+function setTab(t) {
+  if (tab === 'upd' && t !== 'upd' && window.KRXWF) KRXWF.leave();
+  tab = t; LS.set('tab', t); filt.cat = ''; filt.reg = ''; bulkArm = false;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $('#app').classList.remove('open'); if (t === 'terms' || t === 'finds') fillFilters(); render();
+}
+
+// events
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, label.var'); if (!t) return;
+  if (t.matches('.tab')) return setTab(t.dataset.tab);
+  if (tab === 'upd' || tab === 'home') { if (t.id === 'back') $('#app').classList.remove('open'); return; }
+  if (t.matches('.item')) return select(t.dataset.id);
+  if (t.matches('[data-stamp]')) return decide(t.dataset.stamp);
+  if (t.id === 'back') { $('#app').classList.remove('open'); return; }
+  if (t.id === 'prev') return step(-1, false);
+  if (t.id === 'next') return step(1, false);
+  if (t.id === 'undo') return undo();
+  if (t.id === 'export') return exportCsv();
+  if (t.id === 'bulk') { bulkArm = true; return renderList(); }
+  if (t.id === 'bulk-no') { bulkArm = false; return renderList(); }
+  if (t.id === 'bulk-yes') return bulkAccept();
+  if (t.closest('#fstat') && t.dataset.s) { filt.s = t.dataset.s; document.querySelectorAll('#fstat button').forEach(b => b.setAttribute('aria-pressed', b === t)); bulkArm = false; return renderList(); }
+  if (t.matches('label.var')) { setTimeout(() => document.querySelectorAll('label.var').forEach(l => l.classList.toggle('sel', l.querySelector('input[type=radio]').checked)), 0); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'fcat') { filt.cat = e.target.value; bulkArm = false; renderList(); }
+  if (e.target.id === 'freg') { filt.reg = e.target.value; bulkArm = false; renderList(); }
+  if (e.target.id === 'auto') { autoNext = e.target.checked; LS.set('auto', autoNext); }
+});
+document.addEventListener('focusin', e => { if (e.target.id === 'customv') { const r = e.target.closest('label').querySelector('input[type=radio]'); r.checked = true; document.querySelectorAll('label.var').forEach(l => l.classList.toggle('sel', l.querySelector('input[type=radio]').checked)); } });
+let qt; $('#q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { filt.q = e.target.value; renderList(); }, 150); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select') || tab === 'upd' || tab === 'home') return;
+  const k = e.key.toLowerCase();
+  if (k === '1') decide('accept'); else if (k === '2') decide('hold'); else if (k === '3') decide('reject');
+  else if (k === 'j' || e.key === 'ArrowDown') { e.preventDefault(); step(1, false); }
+  else if (k === 'k' || e.key === 'ArrowUp') { e.preventDefault(); step(-1, false); }
+});
+
+// boot
+async function boot() {
+  try {
+    const [f, g] = await Promise.all([fetch('findings.json').then(r => r.json()), fetch('glossary.json').then(r => r.json())]);
+    F = f; G = g;
+  } catch (e) { $('#list').innerHTML = '<div class=empty>검토 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.</div>'; return; }
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  if (tab === 'terms' || tab === 'finds') fillFilters(); render();
+  $('#export').hidden = tab === 'upd' || tab === 'home';
+  const api = () => ({ db, user, me, get canWrite() { return canWrite && !!db; }, G, dec: () => dec, toast, tab: () => tab, counts: n => { updOpen = n; $('#n-upd').textContent = n ? ' ' + n : ''; if (tab === 'home' && window.KRXHOME) KRXHOME.render(); }, stats: () => ({ terms: G.length, termsDone: G.filter(g => dec[g.id]).length, finds: F.length, findsDone: F.filter(f => dec[f.id]).length, upd: updOpen }) });
+  const startWf = () => { if (window.KRXHOME) KRXHOME.init(api()); if (window.KRXWF) KRXWF.init(api()); };
+  if (!window.claude) { localMode = true; dec = LS.get('local-dec', {}); banner('공유 저장소에 연결되지 않아 결정이 이 기기에만 저장됩니다.'); render(); startWf(); return; }
+  [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  if (user) { me = await user.id(); const c = await user.can('data.write'); if (c === false) { canWrite = false; banner('보기 전용입니다. 결정하려면 문서 소유자에게 참여자(Contributor) 이상 권한을 받으세요.'); } }
+  if (!db) { localMode = true; dec = LS.get('local-dec', {}); banner('공유 저장소에 연결되지 않아 결정이 이 기기에만 저장됩니다.'); render(); startWf(); return; }
+  startWf();
+  const timer = setTimeout(() => banner('공유 결정 내역을 아직 불러오지 못했습니다. 연결을 확인해 주세요.'), 10000);
+  const unsub = db.collection('decisions').onSnapshot(snap => {
+    const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.status) next[d.id] = v; });
+    dec = next;
+    if (!snap.metadata.fromCache) { clearTimeout(timer); if ($('#banner').textContent.startsWith('공유 결정')) banner(''); }
+    if (tab === 'upd') return;
+    if (tab === 'home') { progress(); if (window.KRXHOME) KRXHOME.render(); return; }
+    progress(); renderList();
+    const x = curItem(); const w = $('#who'); if (x && w) whoLine(dec[x.id]).then(h => { w.innerHTML = h; });
+    document.querySelectorAll('[data-stamp]').forEach(b => { const d = x && dec[x.id]; b.classList.toggle('on', !!d && d.status === b.dataset.stamp); });
+  }, err => { clearTimeout(timer); banner('공유 결정 내역 연결이 끊겼습니다. 페이지를 다시 열어 주세요.'); });
+  window.addEventListener('pagehide', () => unsub());
+}
+boot();
+}
+</script>
+
+</body></html>
