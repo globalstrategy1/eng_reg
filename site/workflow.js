@@ -9,7 +9,7 @@
 const STEPS = [['detected', '감지'], ['drafted', '가번역'], ['assigned', '번역 의뢰'], ['review', '검수'], ['done', '업로드 완료']];
 const STEP_I = Object.fromEntries(STEPS.map((s, i) => [s[0], i]));
 const CH = { new: '신설', modified: '개정', deleted: '삭제' };
-const SRC = { auto: '자동 감지', manual: '직접 등록', review: '검토 결과', verify: '번역 검증', sin: '신구조문 업로드' };
+const SRC = { auto: '자동 감지', manual: '직접 등록', review: '검토 결과', verify: '번역 검증' };
 let runningJob = false, A = null, idx = [], updates = {}, cur = null, view = 'list', arts = {}, artUnsub = null, baseCache = {}, ovCache = {}, cfgRules = '', job = null, building = null, drafting = null;
 const chain = {};
 const $ = s => document.querySelector(s);
@@ -219,11 +219,18 @@ const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Au
 function cnt(re, s) { re.lastIndex = 0; return (String(s).match(re) || []).length; }
 function pctKo(t) { const s = new Set(); t = t.replace(/(\d)\.\s(\d)/g, '$1.$2'); for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|퍼센트)/g)) s.add(+m[1]); for (const m of t.matchAll(/(\d+)\s*분의\s*(\d+(?:\.\d+)?)(?!\s*초)/g)) if (+m[1] && !['1000', '10000'].includes(m[1])) s.add(Math.round(m[2] / m[1] * 1e6) / 1e4); return s; }
 function pctEn(t) { const s = new Set(); t = t.replace(/\b[A-Za-z\-]+\s*\((\d[\d,.]*)\)/g, ' $1 '); for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|percent|per cent)/gi)) s.add(+m[1]); for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*\/\s*(\d+)/g)) if (+m[2]) s.add(Math.round(m[1] / m[2] * 1e6) / 1e4); for (const m of t.matchAll(/\b(0\.\d+)\b/g)) s.add(Math.round(m[1] * 1e6) / 1e4); for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*basis points?/gi)) s.add(m[1] / 100); if (/\bhalf\b|\bmajority\b/i.test(t)) s.add(50); if (/¼/.test(t)) s.add(25); if (/\bzero\b/i.test(t)) s.add(0); return s; }
+// 오류 분류(분류체계 A1~F2)로 자동 검토 메시지를 태그
+const TAX_LEGEND = 'F1 개정 미반영: 국문이 개정(신설·삭제·변경)됐는데 영문이 이전 판에 머물러 조문 구성이나 내용이 다름. 삭제된 구 조문·구 참조가 남은 경우\nF2 조문 번역 누락: 같은 개정판인데 국문 조문(또는 항 전체)이 영문에 없음\nA1 경계·비교 표현 오역: 이상·이하·초과·미만·이내·범위내·까지 등 경계값 포함 여부가 바뀜 (≥ ↔ >, ≤ ↔ <)\nA2 수치·금액·기간·날짜·통화 오류: 숫자, 금액 단위, 일수·기간, 비율, 날짜·연도, 통화 표기가 국문과 다르거나 문장 안에서 서로 충돌\nA3 긍정·부정·포함·제외·방향 반전: 포함↔제외, 소유한↔소유하지 아니한, 산입↔불산입, 상승↔하락처럼 극성이나 방향이 뒤집힘\nA4 대상·주체·객체 오류: 규율 대상이 다른 것으로 바뀜 (ETN→ELW, 매수호가→매도호가, 금액→수량)\nA5 의미 범위·관계 왜곡: 대상은 맞으나 범위가 좁아지거나 넓어짐, 병렬·종속 관계나 적용 범위가 달라짐, 법률 효과가 다른 비슷한 표현 사용 (증권→s\nA6 의무·재량·금지 강도 변경: ~하여야 한다·할 수 없다·한다(의무)가 should·may·should not 등으로 약해지거나 반대로 강해짐\nA7 원문에 없는 내용 추가: 국문에 없는 요건·조건·대상·설명을 덧붙임 (위탁자 동의 추가, "quantity or amount" 추가)\nA8 원문 내용 누락: 조문 안의 단어·구·목록 항목·단서가 빠짐 (코넥스시장 누락). 조문 전체 누락은 F, 인용 누락은 B4\nB1 조 번호 오기: 인용한 조 번호가 다름. 다른 법령·규정의 조 번호 포함 (§89→§39, 제8조의2→§84-2, 「상법」 제461조→46, \nB2 항·호·목 지정 오기: 조는 맞으나 항·호·목 번호나 글자가 다르거나 단위가 바뀜 (마목→(d), §113(2)→(1), 호→항, 전체 조→제2항)\nB3 인용 표기 형식 오류: 번호는 맞지만 표기 방식이 틀려 다르게 읽힘 (제N조의M→§N(M), 165-11(1)→165(11)1, 제18조제2항 제4·\nB4 인용 누락·불완전: 국문의 근거조항·인용 항/목이 영문에서 빠지거나 일부만 남음 ("제1항에 따라" 누락, 다목 누락)\nC1 부적절한 용어 선택: 틀리거나 오해를 부르는 용어 (위탁증거금→good faith deposit, 레포 환매→redemption, 분할납부→spli\nC2 용어 불일치(혼용): 같은 국문 용어를 규정 안이나 규정 사이에서 여러 영문으로 씀 (미수령: unreceived/not yet received/u\nC3 정의 용어 미사용·구분 상실: §2 정의 용어를 본문에서 다르게 쓰거나, 서로 다른 정의 용어를 하나의 영문으로 합침 (자회사·종속회사→subsidiary)\nC4 고유명칭 오류: 규정명·기관명·위원회명·문서명 표기 오류 (…Regulations 복수형, Commission/Committee, 부칙에서 R\nD1 조문 번호 체계 오기: 조문 자체의 항·호·목 번호가 중복·누락·순서 오류 ((4)가 반복, 호가 모두 4.)\nD2 표기 형식 오류: 조 제목 형식(§N. 마침표), 개정일 표기, 따옴표·괄호 짝, 레이아웃\nE1 문법 오류: 관사(a/an), 수 일치, 중복 단어, 시제\nE2 어색한 표현·문체: 뜻은 통하나 부자연스럽거나 법령 문체에 맞지 않음 ("it deems difficult", "the financial reso\nE3 철자·오탈자: 철자 오류, 잘린 단어, 오타 (litters, liquidly)';
+function codeOf(msg) {
+  const R = [[/하이라이트|지운 부분|기존 번역과 같|기존 번역과 달라|바뀌지 않은/, '검수'], [/"이상"|"이하"|"초과"|"미만"|계열\(/, 'A1'], [/비율|수치|숫자/, 'A2'], [/§\d+\(\d+\)"|로 적었습니다/, 'B3'], [/인용한 제\d+조|인용이 영문에 없|인용한 제/, 'B4'], [/조문이 없습니다|항이 없습니다|남아 있습니다/, 'F2'], [/개정·신설일|날짜/, 'D2'], [/항 개수|호 개수/, 'D1'], [/^용어/, 'C2'], [/관사/, 'E1'], [/deems|"\$"/, 'E2']];
+  for (const [re, c] of R) if (re.test(msg)) return c;
+  return '';
+}
 function kw(g) { return g.ko.replace(/\s*\(.*$/, '').replace(/\(.*$/, '').trim(); }
 
 function analyze(a) {
   const iss = [], v = a.vendorText || '', ko = a.koNew || '', base = a.change === 'modified' ? (a.enOld || '') : '';
-  const add = (lv, msg) => iss.push({ lv, msg });
+  const add = (lv, msg) => iss.push({ lv, msg, code: codeOf(msg) });
   const res = { iss, ins: null };
   if (a.change === 'deleted') return res;
   if (!v) { add('상', '번역본에 이 조문이 없습니다'); return res; }
@@ -408,7 +415,7 @@ function hlCheck(v, base, hlFlat, add) {
 }
 
 function analyzeSin(a) {
-  const iss = [], add = (lv, msg) => iss.push({ lv, msg }), res = { iss, ins: null };
+  const iss = [], add = (lv, msg) => iss.push({ lv, msg, code: codeOf(msg) }), res = { iss, ins: null };
   const v = a.vendorText || '', base = a.enOld || '', F = (a.koFrag || []).join('\n');
   if (a.change === 'deleted') { if (v && !/Deleted/i.test(v)) add('중', '국문은 삭제됐는데 번역본에 내용이 남아 있습니다 ([Deleted on …]로 표기)'); return res; }
   if (!v) { add('상', '번역본에 이 조문이 없습니다'); return res; }
@@ -458,23 +465,111 @@ function analyzeSin(a) {
 const analyzeAny = a => a.koFrag ? analyzeSin(a) : analyze(a);
 
 // ---------- AI review ----------
-async function aiReview(uid, a) {
-  const s = await claude.use('sample');
-  if (!s) { A.toast('이 화면에서는 AI 검토를 쓸 수 없습니다'); return false; }
-  const u = updates[uid];
-  const ko = a.sinRows ? a.sinRows.map(r => `현행: ${r.o}\n개정: ${r.n}`).join('\n') : `개정 전: ${a.koOld}\n개정 후: ${a.koNew}`;
-  const prompt = `너는 한국거래소(KRX) 규정의 공식 영문 번역을 검수하는 전문가다. 아래 조문의 국문이 개정되어 번역업체가 새 영문을 보냈다. 새 영문을 검토해 고칠 부분을 제안하라.
-
-검토 기준
+// 2단계: ① 검토 → ② 다른 검토자 입장에서 자체 재검토(지적 철회·수정·추가).
+// 조문 하나만 보지 않도록 같은 문서의 정의어, 기존 번역 용례, 조 제목, 같은 사례의 다른 조문, 인용한 상위 규정 조 제목을 함께 준다.
+const AI_STOP = new Set('the of and or to in a an by for be shall any such which that this with on as is are under pursuant from its it may each other than not no all has have been where when cases case relevant following thereof therein'.split(' '));
+const aiWords = s => (String(s || '').toLowerCase().match(/[a-z][a-z-]{2,}/g) || []).filter(w => !AI_STOP.has(w));
+const aiSentences = t => String(t || '').split(/\n+|(?<=[.;])\s+(?=[(A-Z“"])/).map(s => s.trim()).filter(s => s.length > 30);
+function aiChangedEn(a) {                       // lines of the vendor text that are not in the current official text
+  const old = new Set(String(a.enOld || '').split('\n').map(s => s.trim()).filter(Boolean));
+  return String(a.vendorText || '').split('\n').map(s => s.trim()).filter(s => s && !old.has(s));
+}
+function aiKoChanged(a) { return (a.koFrag || []).join(' ') || String(a.koNew || ''); }
+async function aiDocContext(u, a) {
+  const b = await baseline(u.no).catch(() => ({ articles: [] })), arts = b.articles || [];
+  const all = arts.map(x => x.en || '').join('\n');
+  // 정의어: (hereinafter referred to as "X") 앞부분
+  const defs = [], seen = new Set();
+  for (const m of all.matchAll(/([^.;()\n]{0,160})\(hereinafter (?:referred to as |the )?[“"]([^”"]{1,60})[”"][^)]{0,60}\)/g)) {
+    if (seen.has(m[2])) continue; seen.add(m[2]);
+    defs.push(`- “${m[2]}” = ${m[1].trim().split(/\s+/).slice(-14).join(' ')}`);
+    if (defs.length >= 15) break;
+  }
+  // 문서 용례: 바뀐 영문과 단어가 많이 겹치는 기존 번역 문장
+  const tw = new Set(aiWords(aiChangedEn(a).join(' ') + ' ' + (a.vendorTitle || '')));
+  const cand = [];
+  for (const x of arts) {
+    if (x.id === a.id || !x.en) continue;
+    for (const s of aiSentences(x.en)) {
+      const w = new Set(aiWords(s)); let hit = 0;
+      for (const t of tw) if (w.has(t)) hit++;
+      if (hit >= 3) cand.push([hit / Math.sqrt(w.size + 6), `[§${x.id}] ${s.slice(0, 380)}`]);
+    }
+  }
+  const uses = cand.sort((p, q) => q[0] - p[0]).slice(0, 8).map(c => '- ' + c[1]);
+  const titles = arts.filter(x => x.kt || x.et).slice(0, 220).map(x => `- ${artLabel(x.id)}(${x.kt || ''}) → §${x.id}. ${x.et || ''}`);
+  // 인용한 상위 규정(시행세칙이면 본 규정) 조 제목
+  let parent = '';
+  const m = /^Enforcement Rules of (.+)$/i.exec(u.regEn || ''), pr = m && idx.find(r => r.regEn === m[1]);
+  if (pr) {
+    const nums = [...new Set([...aiKoChanged(a).matchAll(/규정\s*제(\d+)조(?:의(\d+))?/g)].map(x => x[1] + (x[2] ? '-' + x[2] : '')))];
+    if (nums.length) {
+      const pb = await baseline(pr.no).catch(() => ({ articles: [] }));
+      parent = nums.map(n => { const t = (pb.articles || []).find(x => x.id === n); return t ? `- 「${pr.regKo}」 ${artLabel(n)}(${t.kt || ''}) → [§${n}] ${t.et || ''}` : `- 「${pr.regKo}」 ${artLabel(n)}: 해당 조문 없음`; }).join('\n');
+    }
+  }
+  // 같은 사례의 다른 조문 (바뀐 부분과 그 조문의 AI 검토 결과)
+  const sib = caseArts().filter(x => x.id !== a.id && x.vendorText && x.change !== 'deleted').slice(0, 12).map(x => {
+    const ai = x.ai && x.ai.items && x.ai.items.length ? '\n  AI 지적: ' + x.ai.items.map(i => `${i.quote ? '"' + i.quote.slice(0, 80) + '" → ' : ''}"${(i.suggestion || '').slice(0, 160)}"`).join(' / ') : '';
+    return `- ${enLabel(x.id)}(${x.kt || ''}) 국문 바뀐 부분: ${aiKoChanged(x).slice(0, 400)}\n  새 영문 바뀐 줄: ${aiChangedEn(x).join(' ').slice(0, 600)}${ai}`;
+  });
+  // 자동 점검: 코드가 찾은 의심 부분 (모델이 확인)
+  const auto = [], ch = aiChangedEn(a).join('\n'), koc = aiKoChanged(a);
+  const defNames = new Set(defs.map(d => (d.match(/“([^”]+)”/) || [])[1]));
+  if (defNames.has('the Regulation') && /\bthe Regulations\b/.test(ch)) auto.push('"the Regulations"(복수): 정의어는 "the Regulation"(단수)');
+  for (const mm of ch.matchAll(/relevant (?:r|R)egulations?\b/g)) auto.push(`"${mm[0]}": 국문 "해당 규정"이 특정 조문을 가리키면 "relevant provision"`);
+  for (const mm of ch.matchAll(/\[§[\d\-()a-z]+\] of the Regulations? (?:on|concerning|regarding) [a-z ]{3,60}/g)) auto.push(`"${mm[0]}": "X에 관한 규정 제N조"의 수식 관계가 달리 읽힘 → "the provisions on X under [§N] of the Regulation" 형태 검토`);
+  const koNums = new Set([...koc.matchAll(/제(\d+)조(?:의(\d+))?/g)].map(x => x[1] + (x[2] ? '-' + x[2] : '')));
+  const enNums = new Set([...ch.matchAll(/\[§(\d+(?:-\d+)?)/g)].map(x => x[1]));
+  for (const n of enNums) if (koNums.size && !koNums.has(n)) auto.push(`영문 [§${n}]: 국문 바뀐 부분에 제${n.replace('-', '조의')}조 인용이 없음 (국문 인용: ${[...koNums].map(x => '제' + x.replace('-', '조의') + '조').join(', ')})`);
+  for (const mm of ch.matchAll(/\b(designations? of (?:an )?administrative issues?)\b/gi)) if (/designation as an administrative issue/.test(all)) auto.push(`"${mm[1]}": 문서 용례는 "designation as an administrative issue"`);
+  if (/유예/.test(koc) && /\bdefer/i.test(ch) && /postpon/i.test(all)) auto.push('"defer…": 문서에서 "유예"는 postpone/postponement로 씀 (조 제목·용례 확인)');
+  return { defs, uses, titles, parent, sib, auto: [...new Set(auto)] };
+}
+const AI_CHECKS = `검토 기준
 1. 국문 개정 내용이 새 영문에 빠짐없이 정확하게 반영되었는가 (신·구조문대비표의 "개정" 칸에서 "-----"는 현행과 같은 부분, 글자로 적힌 부분이 바뀐 부분이다)
 2. 국문이 바뀌지 않은 부분의 영문을 기존 번역과 다르게 바꾸지 않았는가 (불필요한 변경)
 3. 번역의 정확성과 적절성: 경계값(이상/이하/초과/미만), 수치, 조문 인용 표기(제N조의M → §N-M), 개정일 표기, 용어집, 문법·관사, 법령 영문 문체
+4. 인용 조문 번호: 국문이 인용한 조 번호와 영문 [§…]가 정확히 같은가. 아래 '인용한 상위 규정 조 제목'으로 대조한다.
+5. 정의어: 문서가 정의한 용어(아래 '정의어')는 정의된 뜻으로만 쓴다. 예) 시행세칙에서 "the Regulation"(대문자)은 상위 규정 전체를 뜻한다. 국문 "해당 규정"·"같은 조"처럼 바로 앞의 특정 조문을 가리키면 "the relevant provision"으로 쓰고 "the Regulation"/"the relevant Regulation"으로 쓰지 않는다. 규정명은 단수(the Regulation)다.
+6. 수식 관계: "X에 관한 규정 제N조"에서 "X에 관한"은 제N조를 꾸민다. "[§N] of the Regulation on X"는 '제N조가 X에 미치는 효력' 또는 'X에 관한 규정'으로 잘못 읽히므로, "the provisions on X under [§N] of the Regulation"처럼 수식 대상이 분명한 구조를 쓴다.
+7. 문서 용례 우선: 같은 국문 표현은 이 문서의 기존 번역(아래 '문서 용례'·'조 제목')과 같은 영문으로 쓴다. 예) 관리종목 지정 → designation as an administrative issue, 상장폐지의 유예 → postponement of delisting. 용례와 다르면 지적한다.
+8. 같은 사례의 다른 조문과 같은 국문은 같은 영문으로 처리하고, 나란히 있는 조문의 수정안도 같은 방식으로 맞춘다.
 
-## 번역 규칙
+수정안 작성 규칙
+- quote는 고칠 최소 구간만 새 영문에서 그대로 옮긴다. 문장 전체 교체는 피한다.
+- suggestion은 quote 자리에 넣었을 때 문장이 완전해야 하고, quote 안에 있던 다른 요소(수식어, 인용, 단서, 개정일 표기)를 빠뜨리지 않는다. 문장 전체를 바꿔야 하면 국문의 모든 요소가 남았는지 대조한다.
+- suggestion 자체도 위 기준(정의어, 용례, 수식 관계, 인용)을 지켜야 한다.
+- 한 조문에 같은 문제가 여러 번 나오면 quote마다 따로 적는다.
+- 지적끼리 quote가 겹치면 안 된다. 한 quote가 다른 quote를 포함하면 하나로 합쳐 한 번에 고친다 (수정안을 차례로 적용할 수 있어야 함).`;
+function aiTarget(u, a, ctx) {
+  const ko = a.sinRows ? a.sinRows.map(r => `현행: ${r.o}\n개정: ${r.n}`).join('\n') : `개정 전: ${a.koOld}\n개정 후: ${a.koNew}`;
+  return `## 번역 규칙
 ${cfgRules}
 
 ## 용어집
 ${glossary()}
+
+## 오류 분류표 (type에 코드로 적음. 판정이 겹치면 F → B → D1 → C → A → D2 → E 순서로 하나만)
+${TAX_LEGEND}
+
+## 이 문서의 정의어
+${ctx.defs.join('\n') || '(없음)'}
+
+## 인용한 상위 규정 조 제목
+${ctx.parent || '(해당 없음)'}
+
+## 문서 용례 (같은 문서의 현행 공식 번역에서 비슷한 문장)
+${ctx.uses.join('\n') || '(없음)'}
+
+## 이 문서의 조 제목 (국문 → 영문)
+${ctx.titles.join('\n') || '(없음)'}
+
+## 같은 사례의 다른 조문
+${ctx.sib.join('\n') || '(없음)'}
+
+## 자동 점검 결과 (코드가 찾은 의심 부분. 맞는지 확인해 맞으면 지적에 넣고, 아니면 무시)
+${ctx.auto.map(x => '- ' + x).join('\n') || '(없음)'}
 
 ## 대상
 규정: ${u.regKo} (${u.regEn}) ${artLabel(a.id)}${a.kt ? `(${a.kt})` : ''} · ${CH[a.change]}
@@ -489,15 +584,49 @@ ${(a.koFrag || []).map(f => '- ' + f).join('\n') || '(대비표 참조)'}
 ${a.et ? enLabel(a.id) + '. ' + a.et + '\n' : ''}${a.enOld || '(없음)'}
 
 ### 새 영문 (번역업체)
-${a.vendorTitle ? enLabel(a.id) + '. ' + a.vendorTitle + '\n' : ''}${a.vendorText}
+${a.vendorTitle ? enLabel(a.id) + '. ' + a.vendorTitle + '\n' : ''}${a.vendorText}`;
+}
+const AI_JSON = `{"overall": "한 줄 총평(한국어)", "items": [{"severity": "상|중|하", "type": "오류 분류 코드 하나(A1~F2). 불필요한 변경은 '검수'", "quote": "새 영문에서 고칠 부분을 원문 그대로 짧게 (없으면 빈 문자열)", "suggestion": "quote를 대신할 영문 (quote가 비면 추가할 영문)", "reason": "이유 (한국어, 국문 근거 포함)"}]}`;
+const aiItems = r => Array.isArray(r && r.items) ? r.items.filter(x => x && (x.reason || x.suggestion)).slice(0, 20).map(x => ({ severity: ['상', '중', '하'].includes(x.severity) ? x.severity : '중', type: String(x.type || ''), quote: String(x.quote || ''), suggestion: String(x.suggestion || ''), reason: String(x.reason || '') })) : [];
+async function aiReview(uid, a) {
+  const s = await claude.use('sample');
+  if (!s) { A.toast('이 화면에서는 AI 검토를 쓸 수 없습니다'); return false; }
+  const u = updates[uid];
+  try {
+    const ctx = await aiDocContext(u, a), body = aiTarget(u, a, ctx);
+    const p1 = `너는 한국거래소(KRX) 규정의 공식 영문 번역을 검수하는 전문가다. 아래 조문의 국문이 개정되어 번역업체가 새 영문을 보냈다. 새 영문을 검토해 고칠 부분을 제안하라.
+
+${AI_CHECKS}
+
+${body}
 
 JSON 하나로만 답하라:
-{"overall": "한 줄 총평(한국어)", "items": [{"severity": "상|중|하", "type": "반영 누락|오역|불필요한 변경|용어|형식|문법·문체", "quote": "새 영문에서 고칠 부분을 원문 그대로 짧게 (없으면 빈 문자열)", "suggestion": "quote를 대신할 영문 (quote가 비면 추가할 영문)", "reason": "이유 (한국어, 국문 근거 포함)"}]}
+${AI_JSON}
 고칠 것이 없으면 items는 빈 배열로 둔다. 기존 번역의 문체를 존중하고, 사소한 취향 차이는 제안하지 않는다.`;
-  try {
-    const r = await s.json(prompt, { modelTier: 'default', cache: false });
-    const items = Array.isArray(r && r.items) ? r.items.filter(x => x && (x.reason || x.suggestion)).slice(0, 20).map(x => ({ severity: ['상', '중', '하'].includes(x.severity) ? x.severity : '중', type: String(x.type || ''), quote: String(x.quote || ''), suggestion: String(x.suggestion || ''), reason: String(x.reason || '') })) : [];
-    await write(`updates/${uid}/articles/${a.id}`, { ai: { overall: String((r && r.overall) || ''), items, at: new Date().toISOString(), applied: [], model: (r && r._model) || '', backup: !!(r && r._backup) } }, true);
+    const r1 = await s.json(p1, { modelTier: 'default', cache: false });
+    const items1 = aiItems(r1);
+    // ② 재검토: 다른 검토자 입장에서 1차 의견을 다시 확인
+    const p2 = `너는 한국거래소(KRX) 규정 영문 번역의 선임 검수자다. 다른 검토자가 아래 조문에 낸 1차 검토 의견을 다시 확인해 최종 의견을 확정하라.
+
+해야 할 일
+- 1차 지적마다 국문 원문과 문서 관례로 다시 확인한다. 맞으면 유지하고, 틀리면 빼고, 수정안이 부정확하면 고친다.
+- 특히 수정안이 (a) 원문의 수식어·인용·단서를 빠뜨렸는지 (b) 정의어(예: the Regulation)를 잘못 썼는지 (c) 수식 관계가 달리 읽히는지 (d) 문서 용례·조 제목과 다른 용어를 썼는지 (e) 같은 사례의 다른 조문과 처리가 다른지 확인한다.
+- 1차 검토가 놓친 오류가 있으면 추가한다.
+- 고친 지적은 reason 끝에 "(재검토: 무엇을 왜 고쳤는지)"를 덧붙인다.
+
+${AI_CHECKS}
+
+${body}
+
+## 1차 검토 의견
+${JSON.stringify({ overall: (r1 && r1.overall) || '', items: items1 }, null, 1)}
+
+최종 의견을 JSON 하나로만 답하라 (1차와 같은 형식):
+${AI_JSON}
+고칠 것이 없으면 items는 빈 배열로 둔다. 사소한 취향 차이는 제안하지 않는다.`;
+    let r = r1, items = items1, passes = 1;
+    try { const r2 = await s.json(p2, { modelTier: 'default', cache: false }); if (r2 && Array.isArray(r2.items)) { r = r2; items = aiItems(r2); passes = 2; } } catch (e) { /* 재검토 실패 시 1차 의견 유지 */ }
+    await write(`updates/${uid}/articles/${a.id}`, { ai: { overall: String((r && r.overall) || ''), items, at: new Date().toISOString(), applied: [], model: (r && r._model) || (r1 && r1._model) || '', backup: !!(r && r._backup), passes, auto: ctx.auto, first: passes === 2 ? items1.length : undefined, recheck: a._recheck ? true : undefined } }, true);
     return true;
   } catch (e) {
     A.toast(e && e.code === 'not_granted' ? 'AI 검토 사용이 허용되지 않았습니다' : e && e.code === 'rate_limited' ? '요청이 많아 잠시 후 다시 시도해 주세요' : 'AI 검토를 하지 못했습니다');
@@ -507,7 +636,7 @@ JSON 하나로만 답하라:
 function aiHtml(a) {
   if (!a.ai) return '';
   const ap = new Set(a.ai.applied || []);
-  return `<div class=aibox><div class=lb2><b>AI 검토</b><span class=meta>${esc(new Date(a.ai.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${a.ai.model ? ` · Gemini ${esc(a.ai.model)}${a.ai.backup ? ' (예비 모델)' : ''}` : ''}</span></div>${a.ai.overall ? `<p class=aiov>${esc(a.ai.overall)}</p>` : ''}${a.ai.items.length ? `<ol class=ail>${a.ai.items.map((x, i) => `<li class=i${esc(x.severity)}><div><b>${esc(x.severity)}</b> <span class=meta>${esc(x.type)}</span></div>${x.quote ? `<div class=aiq><del>${esc(x.quote)}</del></div>` : ''}${x.suggestion ? `<div class=aiq><ins>${esc(x.suggestion)}</ins></div>` : ''}<div class=air>${esc(x.reason)}</div>${x.suggestion ? `<button class=lnk data-act=aiapply data-a="${esc(a.id)}" data-i="${i}" ${A.canWrite && !ap.has(i) ? '' : 'disabled'}>${ap.has(i) ? '반영함' : '수정안 반영'}</button>` : ''}</li>`).join('')}</ol>` : '<p class=meta>고칠 부분을 찾지 못했습니다.</p>'}</div>`;
+  return `<div class=aibox><div class=lb2><b>AI 검토</b><span class=meta>${esc(new Date(a.ai.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${a.ai.model ? ` · ${/^claude/.test(a.ai.model) ? 'Claude' : /^gemini/.test(a.ai.model) ? 'Gemini' : 'NVIDIA'} ${esc(a.ai.model)}${a.ai.backup ? ' (예비 모델)' : ''}` : ''}${a.ai.passes === 2 ? ' · 2단계 검토' : ''}${a.ai.recheck ? ' · 재검토' : ''}</span></div>${a.ai.overall ? `<p class=aiov>${esc(a.ai.overall)}</p>` : ''}${a.ai.items.length ? `<ol class=ail>${a.ai.items.map((x, i) => `<li class=i${esc(x.severity)}><div><b>${esc(x.severity)}</b> ${/^[A-F]\d$/.test(x.type) ? `<span class="code c${esc(x.type[0])}">${esc(x.type)}</span>` : `<span class=meta>${esc(x.type)}</span>`}</div>${x.quote ? `<div class=aiq><del>${esc(x.quote)}</del></div>` : ''}${x.suggestion ? `<div class=aiq><ins>${esc(x.suggestion)}</ins></div>` : ''}<div class=air>${esc(x.reason)}</div>${x.suggestion ? `<button class=lnk data-act=aiapply data-a="${esc(a.id)}" data-i="${i}" ${A.canWrite && !ap.has(i) ? '' : 'disabled'}>${ap.has(i) ? '반영함' : '수정안 반영'}</button>` : ''}</li>`).join('')}</ol>` : '<p class=meta>고칠 부분을 찾지 못했습니다.</p>'}${a.ai.auto && a.ai.auto.length ? `<div class=aiauto><b>자동 점검</b> (코드가 찾은 의심 부분, 직접 확인)<ul>${a.ai.auto.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>`;
 }
 async function aiApply(aid, i) {
   const a = arts[aid], x = a.ai.items[i]; let t = a.final || a.vendorText || a.draft || '';
@@ -517,12 +646,37 @@ async function aiApply(aid, i) {
   await write(`updates/${cur}/articles/${aid}`, { final: t, finalTitle: a.finalTitle || a.vendorTitle || '', ai: { ...a.ai, applied: [...(a.ai.applied || []), +i] }, updatedAt: new Date().toISOString(), updatedBy: A.me || null }, true);
 }
 let aiRunning = null;
-async function aiAll(uid) {
+// 진행 표시: 몇 번째 조문을 보고 있는지, 경과 시간 (조문당 2~3분)
+function aiLabel() {
+  const r = aiRunning; if (!r) return '';
+  const sec = r.t ? Math.round((Date.now() - r.t) / 1000) : 0;
+  return `${r.again ? '재검토' : 'AI 검토'} 중… ${r.n}/${r.total}${r.cur ? ` · ${r.cur} ${Math.floor(sec / 60)}분 ${sec % 60}초` : ''} (중지)`;
+}
+setInterval(() => { if (aiRunning) { const b = document.querySelector('[data-act=aiall]'); if (b) b.textContent = aiLabel(); } }, 1000);
+async function aiAll(uid, again) {
   if (aiRunning) { aiRunning.stop = true; return; }
-  aiRunning = { stop: false }; render();
-  const todo = caseArts().filter(a => a.vendorText && a.change !== 'deleted' && !a.ai);
-  let n = 0; for (const a of todo) { if (aiRunning.stop) break; if (!(await aiReview(uid, a))) break; n++; }
-  aiRunning = null; A.toast(`AI 검토 ${n}건 완료`); render();
+  const all = caseArts().filter(a => a.vendorText && a.change !== 'deleted');
+  const todo = again ? all : all.filter(a => !a.ai);
+  const t0 = new Date().toISOString(), okIds = new Set(todo.filter(a => a.review === 'ok').map(a => a.id));
+  aiRunning = { stop: false, again: !!again, n: 0, total: todo.length }; render();
+  if (again) A.toast(`재검토를 시작했습니다. 조문당 2~3분, ${todo.length}건이면 약 ${Math.round(todo.length * 2.5)}분 걸립니다`);
+  let n = 0;
+  const lbl = () => { const b = document.querySelector('[data-act=aiall]'); if (b && aiRunning) b.textContent = aiLabel(); };
+  for (const a of todo) {
+    if (aiRunning.stop) break;
+    aiRunning.cur = enLabel(a.id); aiRunning.t = Date.now(); lbl();
+    // 재검토는 지금의 최종 번역을 본다 (최종 번역이 없으면 번역본)
+    const src = again ? { ...a, vendorText: a.final || a.vendorText, vendorTitle: a.finalTitle || a.vendorTitle, _recheck: true } : a;
+    if (!(await aiReview(uid, src))) break;
+    n++; aiRunning.n = n; lbl();
+  }
+  aiRunning = null;
+  if (again) {
+    await new Promise(r => setTimeout(r, 1500));
+    const flagged = [...okIds].filter(id => { const x = arts[id]; return x && x.ai && x.ai.at >= t0 && (x.ai.items || []).length; });
+    A.toast(`재검토 ${n}건 완료` + (flagged.length ? ` · 검수 OK였던 ${flagged.map(enLabel).join(', ')}에서 새 지적이 나왔습니다` : ' · 검수 OK한 조문에서 새 지적은 없습니다'));
+  } else A.toast(`AI 검토 ${n}건 완료`);
+  render();
 }
 
 // ---------- 번역 검증 화면 ----------
@@ -642,18 +796,18 @@ ${u.note ? `<p class=desc>${esc(u.note)}</p>` : ''}
 <label>검수 담당<span class=pick><input type=text id=wf-rv value="${esc(rv)}" placeholder="이름 검색" autocomplete=off ${cw ? '' : 'disabled'}><span id=wf-rvlist class=picklist></span></span></label>
 <label>기한<input type=date id=wf-due value="${esc(u.due || '')}" ${cw ? '' : 'disabled'}></label>
 </div>
-<div class=wfstat><span>변경 조문 <b>${list.length}</b></span><span>가번역 <b>${nDraft}/${nd.length}</b></span><span>최종 번역 <b>${nFinal}/${nd.length}</b></span><span>검수 OK <b>${nOk}/${list.length}</b></span>${nFix ? `<span class=fixc>수정 필요 <b>${nFix}</b></span>` : ''}${(u.byul || []).length ? `<span>번역할 별표 <b>${u.byul.length}</b></span>` : ''}</div>
+<div class=wfstat><span>변경 조문 <b>${list.length}</b></span><span>최종 번역 <b>${nFinal}/${nd.length}</b></span><span>검수 OK <b>${nOk}/${list.length}</b></span>${nFix ? `<span class=fixc>수정 필요 <b>${nFix}</b></span>` : ''}${(u.byul || []).length ? `<span>번역할 별표 <b>${u.byul.length}</b></span>` : ''}</div>
 ${(u.byul || []).length ? `<div class=chk-panel><div class=chk-h><b>번역할 별표</b><span class=meta>${list.length ? '조문 번역과 함께 아래 별표도 번역해 주세요' : '본문 조문 변경 없음 · 별표만 번역하면 됩니다'}</span></div><ul class=iss>${u.byul.map(b => `<li class=i${b.change === 'deleted' ? '하' : '중'}><b>${esc(CH[b.change] || '')}</b>${esc(b.label.split('<')[0].trim())}${b.label.includes('<') ? ` <span class=meta>${esc(b.label.slice(b.label.indexOf('<')))}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-<div class=wftools>
-<button class=btn data-act=draftall ${cw && nd.length ? '' : 'disabled'}>${drafting ? '가번역 생성 중… (중지)' : `가번역 생성 (${nd.length - nDraft}건 남음)`}</button>
-${list.some(a => a.vendorText) ? `<button class="btn${aiRunning ? ' on' : ''}" data-act=aiall ${cw ? '' : 'disabled'}>${aiRunning ? 'AI 검토 중… (중지)' : `AI 검토 (${list.filter(a => a.vendorText && a.change !== 'deleted' && !a.ai).length}건 남음)`}</button>` : ''}
-<button class=btn data-act=briefdocx>번역 의뢰서 (.docx)</button>
-<label class="btn up${cw ? '' : ' dis'}">번역본 업로드 (.docx)<input type=file id=wf-up accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden ${cw ? '' : 'disabled'}></label>
-${list.some(a => a.vendorText) ? `<button class=btn data-act=adoptall ${cw ? '' : 'disabled'}>번역본을 모두 최종본으로</button>` : ''}
-<button class=btn data-act=brief>의뢰서 (.md)</button>
-<button class=btn data-act=full-md>업로드용 영문 전문 (.md)</button>
-<button class=btn data-act=full-html>업로드용 영문 전문 (.html)</button>
-</div>`;
+${(() => {
+  const hasV = list.some(a => a.vendorText), aiLeft = list.filter(a => a.vendorText && a.change !== 'deleted' && !a.ai).length;
+  const now = !hasV ? 1 : (nOk < list.length && si < 4) ? 2 : 3;
+  const card = (n, title, sub, body) => `<div class="vstep${now === n ? ' now' : ' dim'}"><div class=vn>${n}</div><div><b>${title}</b><div class=meta>${sub}</div>${body}</div></div>`;
+  return `<div class=vsteps>` +
+    card(1, '번역본 올리기', hasV ? `✓ ${esc(u.vendorFile || '올린 번역본')}` : '번역업체가 보낸 번역본(.docx)', `<label class="btn up${cw ? '' : ' dis'}">${hasV ? '다시 올리기' : '번역본 올리기 (.docx)'}<input type=file id=wf-up accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden ${cw ? '' : 'disabled'}></label>`) +
+    card(2, '검토', hasV ? `검수 OK ${nOk}/${list.length}${nFix ? ` · 수정 필요 ${nFix}` : ''}` : '번역본을 올리면 검토할 수 있습니다', hasV ? `<button class="btn${aiRunning ? ' on' : ''}" data-act=aiall ${cw ? '' : 'disabled'}>${aiRunning ? aiLabel() : aiLeft ? `AI 검토 시작 (${aiLeft}건)` : 'AI 검토 완료'}</button> <button class=btn data-act=adoptall ${cw ? '' : 'disabled'}>번역본 전체 채택</button> <button class=btn data-act=airerun ${cw && !aiRunning ? '' : 'disabled'} title="검수 OK한 조문까지 지금의 최종 번역으로 AI 검토를 다시 합니다">재검토 (전체 ${list.filter(a => a.vendorText && a.change !== 'deleted').length}건)</button>` : '') +
+    card(3, '완료', '최종 번역으로 업로드용 영문 전문 만들기', `<button class="btn primary" data-act=full-html>영문 전문 내려받기 (.html)</button> <button class=lnk data-act=full-md>.md</button>`) +
+  `</div>`;
+})()}`;
   const AN = Object.fromEntries(list.map(a => [a.id, analyzeAny(a)]));
   if (list.some(a => a.vendorText) || (u.vendorMissing || []).length) {
     const all = list.flatMap(a => AN[a.id].iss), c = sevCount(all);
@@ -680,7 +834,7 @@ ${a.enOld ? `<details><summary>기존 영문 ${esc(enLabel(a.id))}${a.et ? '. ' 
 </div>${a.vendorText !== undefined && a.vendorText !== null && a.vendorText !== '' ? `<div class=lb2>번역업체 번역본 <span class=meta>(${esc(a.vendorFile || '')})</span><button class=lnk data-act=adopt data-a="${esc(a.id)}" ${cw ? '' : 'disabled'}>최종본으로 반영</button></div>
 <div class="old vendor"><b>${esc(enLabel(a.id))}. ${esc(a.vendorTitle || '')}</b><br>${vendorHtml(a, AN[a.id])}</div>
 ${a.change === 'modified' && a.enOld ? `<details><summary>기존 영문 대비 비교</summary><div class=dif>${diff(a.enOld, a.vendorText)}</div></details>` : ''}` : ''}
-${AN[a.id].iss.length ? `<ul class=iss>${AN[a.id].iss.map(x => `<li class=i${x.lv}><b>${x.lv}</b> ${esc(x.msg)}</li>`).join('')}</ul>` : ''}
+${AN[a.id].iss.length ? `<ul class=iss>${AN[a.id].iss.map(x => `<li class=i${x.lv}><b>${x.lv}</b> ${x.code ? `<span class="code c${esc(x.code[0])}">${esc(x.code)}</span>` : ''}${esc(x.msg)}</li>`).join('')}</ul>` : ''}
 ${aiHtml(a)}${a.vendorText && a.change !== 'deleted' ? `<button class=lnk data-act=ai data-a="${esc(a.id)}" ${cw ? '' : 'disabled'}>${a.ai ? 'AI 다시 검토' : 'AI 검토'}</button>` : ''}
 <label class=f>최종 번역 조 제목</label><input type=text class=ft data-a="${esc(a.id)}" data-f=finalTitle value="${esc(a.finalTitle || '')}" placeholder="${esc(a.draftTitle || a.et || '')}" ${cw ? '' : 'disabled'}>
 <label class=f>최종 번역 본문 (번역 담당이 입력, 저장은 자동)</label><textarea class=ft data-a="${esc(a.id)}" data-f=final rows=6 ${cw ? '' : 'disabled'}>${esc(a.final || '')}</textarea>`}
@@ -699,60 +853,6 @@ async function newHtml(embedded) {
 <div class=wfrow><label>규정<select id=nw-reg>${opts}</select></label><label>개정(공포)일<input type=date id=nw-date></label><label>시행일<input type=date id=nw-start></label></div>
 <label class=f for=nw-text>개정 후 국문 전문 (제1조부터 부칙 전까지)</label><textarea id=nw-text rows=12 placeholder="제1조(목적) 이 규정은 …"></textarea>
 <div class=wftools><button class="btn primary" data-act=cmp>대조하기</button></div><div id=nw-out></div>`;
-}
-
-async function sinRegHtml() {
-  const opts = idx.map(r => `<option value="${r.no}">${esc(r.regKo)}</option>`).join('');
-  return `<div class=dh><button class="btn back" id=back>← 목록</button><h2>새 개정 등록</h2></div>
-<p class=desc>KRX 법무포털 규정 화면 오른쪽 위 <b>신구조문</b> 버튼으로 받은 신·구조문대비표(.hwp)를 올리면 AI(Gemini)가 읽고 바뀐 조문과 별표를 정리합니다. 조문 전문은 법무포털·기준본 원문을 우선 쓰고, 원문이 없을 때만 AI가 대비표를 반영해 재구성합니다.</p>
-<div class=wfrow><label>규정<select id=nw-reg>${opts}</select></label><label>개정(공포)일<input type=date id=nw-date></label><label>시행일<input type=date id=nw-start></label></div>
-<label class=f for=nw-file>신·구조문대비표 파일 (.hwp, .hwpx)</label><input type=file id=nw-file accept=".hwp,.hwpx">
-<div class=wftools><button class="btn primary" data-act=sin ${sinBusy ? 'disabled' : ''}>${sinBusy ? 'AI가 읽는 중…' : 'AI로 읽기'}</button></div>
-<details><summary>직접 붙여 넣기 (개정 후 국문 전문)</summary><textarea id=nw-text rows=10 placeholder="제1조(목적) 이 규정은 …"></textarea><div class=wftools><button class=btn data-act=cmp>대조하기</button></div></details>
-<div id=nw-out></div>`;
-}
-
-let sinBusy = false;
-async function doSin() {
-  const f = $('#nw-file').files[0], no = $('#nw-reg').value, r = idx.find(x => x.no === no), date = $('#nw-date').value, start = $('#nw-start').value;
-  const out = $('#nw-out');
-  if (!f) { out.innerHTML = '<p class=fixc>신·구조문대비표 파일을 골라 주세요.</p>'; return; }
-  if (!/\.hwpx?$/i.test(f.name)) { out.innerHTML = '<p class=fixc>.hwp 또는 .hwpx 파일만 읽을 수 있습니다.</p>'; return; }
-  if (f.size > 4e6) { out.innerHTML = '<p class=fixc>파일이 너무 큽니다 (4MB 이하).</p>'; return; }
-  if (!date) { out.innerHTML = '<p class=fixc>개정(공포)일을 입력해 주세요. 법무포털 규정 제목 아래 [일부개정 날짜]에 있습니다.</p>'; return; }
-  sinBusy = true; $('[data-act=sin]').disabled = true; $('[data-act=sin]').textContent = 'AI가 읽는 중…';
-  out.innerHTML = '<p class=meta>파일을 올리고 있습니다…</p>';
-  const done = () => { sinBusy = false; const b = $('[data-act=sin]'); if (b) { b.disabled = false; b.textContent = 'AI로 읽기'; } };
-  try {
-    const b64 = await new Promise((ok, no2) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no2; fr.readAsDataURL(f); });
-    const res = await KRXAWS.postSin({ no, date, startDate: start, filename: f.name, data: b64 });
-    if (!res.ok) throw new Error(res.status === 413 ? '파일이 너무 큽니다' : '업로드하지 못했습니다');
-    const { id } = await res.json();
-    const t0 = Date.now(); let job = null;
-    while (Date.now() - t0 < 300000) {
-      await new Promise(ok => setTimeout(ok, 3000));
-      job = await KRXAWS.getJob(id).catch(() => null);
-      if (job && (job.status === 'done' || job.status === 'error')) break;
-      const o2 = $('#nw-out'); if (o2) o2.innerHTML = `<p class=meta>AI가 대비표를 읽고 있습니다… ${Math.round((Date.now() - t0) / 1000)}초 (보통 20~90초)</p>`;
-    }
-    if (!job || job.status !== 'done') throw new Error(job && job.error ? job.error : '시간 안에 끝나지 않았습니다. 잠시 후 다시 시도해 주세요');
-    showSin(no, r, date, start, job);
-  } catch (e) { const o2 = $('#nw-out'); if (o2) o2.innerHTML = `<p class=fixc>${esc(e.message || '실패했습니다')}</p>`; }
-  done();
-}
-function showSin(no, r, date, start, job) {
-  const ch = job.changes || [], by = job.byul || [];
-  const c = { new: 0, modified: 0, deleted: 0 }; ch.forEach(x => c[x.change]++);
-  const backup = job.model && job.defaultModel && job.model !== job.defaultModel;
-  const head = `AI 요약 (Gemini ${job.model}${backup ? ` · 예비 모델 사용 (기본 ${job.defaultModel} 혼잡)` : ''} · 자동 생성, 원문과 대조해 확인하세요)`;
-  const byLines = by.map(b => `- ${b.label.split('<')[0].trim()} (${CH[b.change] || ''})`).join('\n');
-  const note = ch.length ? `${head}\n${job.summary || ''}${by.length ? `\n\n번역할 별표:\n${byLines}` : ''}` : `본문 조문 변경 없음 · 별표만 개정되었습니다.\n번역할 별표:\n${byLines}`;
-  nwResult = { no, r, res: { changes: ch }, sin: { note, byul: by, aiModel: job.model, date, start } };
-  const srcTxt = job.source === 'portal' ? '개정 후 전문: 법무포털 원문' : job.source === 'baseline' ? '개정 후 전문: 작업판 기준본(이미 개정 반영)' : '개정 후 전문: AI 재구성(원문 확인 필요)';
-  $('#nw-out').innerHTML = `<div class=wfstat><span>대비표 행 <b>${job.rows}</b></span><span>신설 <b>${c.new}</b></span><span>개정 <b>${c.modified}</b></span><span>삭제 <b>${c.deleted}</b></span><span>별표 <b>${by.length}</b></span><span class=meta>${esc(srcTxt)}</span></div>
-${ch.length ? `<p class="desc">${esc(head)}\n${esc(job.summary || '')}</p><ul class=chl>${ch.map(x => `<li><span class="chg ${x.change}">${CH[x.change]}</span> ${esc(artLabel(x.id))}${x.kt ? `(${esc(x.kt)})` : ''}${x.aiText ? ` <span class=chk>${x.aiText === 'koNew' ? '개정 후' : '개정 전'} 국문 AI 재구성</span>` : ''}</li>`).join('')}</ul>${ch.some(x => x.aiText) ? '<p class=meta>AI 재구성 표시는 원문이 없어 대비표를 반영해 AI가 만든 국문입니다. 사례의 국문 대조 화면에서 확인해 주세요.</p>' : ''}` : '<p class=meta>본문 조문 변경이 없습니다.</p>'}
-${by.length ? `<div class=chk-panel><b>번역할 별표</b><ul class=iss>${by.map(b => `<li class=i중><b>${esc(CH[b.change] || '')}</b>${esc(b.label)}${b.aiLabel ? ` <span class=meta>(대비표 표기: ${esc(b.aiLabel)})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-${ch.length || by.length ? `<div class=wftools><button class="btn primary" data-act=mk ${A.canWrite ? '' : 'disabled'}>이 내용으로 사례 만들기</button></div>` : '<p class=meta>바뀐 조문도 별표도 찾지 못했습니다. 파일과 규정 선택을 확인해 주세요.</p>'}`;
 }
 
 async function regsHtml() {
@@ -775,7 +875,7 @@ async function render() {
   const el = $('#detail');
   const top = el.scrollTop;
   if (view === 'case' && cur) el.innerHTML = await caseHtml(cur);
-  else if (view === 'new') el.innerHTML = await sinRegHtml();
+  else if (view === 'new') el.innerHTML = await newHtml();
   else if (view === 'verify') el.innerHTML = await verifyHtml();
   else if (view === 'regs') el.innerHTML = await regsHtml();
   else el.innerHTML = `<div class=empty><h2 style="margin:0 0 8px">개정 번역</h2>매월 첫 영업일 오전, 자동 확인 작업이 KRX 법무포털의 <b>최근 제·개정규정</b> 목록에서 전달에 개정된 대상 규정을 찾아 바뀐 조문만 골라 사례를 만들고, 기존 영문 번역과 대조한 가번역을 붙여 둡니다. 사례를 열어 번역을 맡기고(번역 의뢰서 내보내기), 받은 번역을 입력해 검수한 뒤, 업로드용 영문 전문을 내보내면 됩니다.<br><br>번역업체 번역본을 받았으면 <b>+ 번역 검증</b>에서 신·구조문대비표(.hwp)와 번역본(.docx)을 함께 올려 검증하세요.</div>`;
@@ -817,7 +917,6 @@ function bind() {
       const wait = setInterval(() => { if ((job && job.lastRun !== before) || Date.now() - t0 > 360000) { clearInterval(wait); runningJob = false; renderSoft(); A.toast(job && job.lastRun !== before ? `확인 완료: 새 사례 ${job.found || 0}건` : '확인이 오래 걸리고 있습니다. 잠시 후 목록을 확인해 주세요'); } }, 3000);
       return;
     }
-    if (act === 'sin') return doSin();
     if (act === 'next') { const u = updates[cur], nx = STEPS[nextIdx(u)][0]; return nx === 'done' ? finish(cur) : write('updates/' + cur, { status: nx }, true); }
     if (act === 'draft') { t.disabled = true; t.textContent = '생성 중…'; await draft(cur, arts[aid]); return; }
     if (act === 'copy') { const a = arts[aid]; return write(`updates/${cur}/articles/${aid}`, { final: a.draft, finalTitle: a.draftTitle || a.finalTitle || '', updatedAt: new Date().toISOString(), updatedBy: A.me || null }, true); }
@@ -834,6 +933,7 @@ function bind() {
     if (act === 'verify') return startVerify();
     if (act === 'ai') { t.disabled = true; t.textContent = 'AI 검토 중…'; await aiReview(cur, arts[aid]); return; }
     if (act === 'aiall') return aiAll(cur);
+    if (act === 'airerun') { const n = caseArts().filter(a => a.vendorText && a.change !== 'deleted').length; if (!confirm(`검수 OK한 조문을 포함해 ${n}개 조문을 지금의 최종 번역 기준으로 다시 검토합니다.\n조문당 2~3분 걸리고, 기존 AI 검토 결과는 새 결과로 바뀝니다. 계속할까요?`)) return; return aiAll(cur, true); }
     if (act === 'aiapply') return aiApply(aid, +t.dataset.i);
     if (act === 'adopt') { const a = arts[aid]; return write(`updates/${cur}/articles/${aid}`, { final: a.vendorText, finalTitle: a.vendorTitle || a.finalTitle || '', updatedAt: new Date().toISOString(), updatedBy: A.me || null }, true); }
     if (act === 'adoptall') { let n = 0; for (const a of caseArts().filter(x => x.vendorText)) { await write(`updates/${cur}/articles/${a.id}`, { final: a.vendorText, finalTitle: a.vendorTitle || a.finalTitle || '', updatedAt: new Date().toISOString(), updatedBy: A.me || null }, true); n++; } A.toast(`${n}개 조문을 최종본으로 반영했습니다`); return; }
@@ -877,8 +977,7 @@ ${res.changes.length ? `<ul class=chl>${res.changes.map(x => `<li><span class="c
 async function doCreate() {
   if (!nwResult) return;
   const { no, r, res } = nwResult, prev = await prevDate(no);
-  const sin = nwResult.sin;
-  const uid = await createCase({ no, regKo: r.regKo, regEn: r.regEn, koDate: sin ? sin.date : $('#nw-date').value, startDate: sin ? sin.start : $('#nw-start').value, prevKoDate: prev, source: sin ? 'sin' : 'manual', note: sin ? sin.note : '', byul: sin ? sin.byul : [], aiModel: sin ? sin.aiModel : null, uid: 'u-' + no + '-m' + Date.now().toString(36) }, res.changes);
+  const uid = await createCase({ no, regKo: r.regKo, regEn: r.regEn, koDate: $('#nw-date').value, startDate: $('#nw-start').value, prevKoDate: prev, source: 'manual', uid: 'u-' + no + '-m' + Date.now().toString(36) }, res.changes);
   if (uid) { A.toast('사례를 만들었습니다'); nwResult = null; openCase(uid); }
 }
 async function prevDate(no) { const r = idx.find(x => x.no === no); const d = Object.values(updates).filter(u => u.no === no && u.status === 'done').map(u => u.koDate).sort().pop(); return d || r.koDate; }

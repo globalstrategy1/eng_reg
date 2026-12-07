@@ -80,7 +80,7 @@
     }
   };
 
-  // AI (stands in for the page runtime's model calls): runs on the server with Google Gemini as a background job
+  // AI (stands in for the page runtime's model calls): runs on the server (Claude, or Gemini as backup) as a background job
   async function aiRun(prompt, asJson) {
     const r = await call('POST', 'api/ai', { prompt: String(prompt), json: !!asJson });
     if (r.status === 413) throw { code: 'invalid_argument' };
@@ -109,7 +109,7 @@
 
   // AI drafting is not used on this site: hide the draft buttons. Keep line breaks in AI summaries.
   const st = document.createElement('style');
-  st.textContent = '[data-act=draftall],[data-act=draft]{display:none!important}.desc{white-space:pre-line}';
+  st.textContent = '[data-act=draftall],[data-act=draft]{display:none!important}.desc{white-space:pre-line}.vstep.now{border-color:#0b1f4b;box-shadow:inset 0 0 0 1px #0b1f4b}.vstep.dim{opacity:.6}.vstep .btn{margin-right:6px}.vstep .meta{overflow-wrap:anywhere}.aiauto{margin-top:8px;padding:6px 10px;border-left:3px solid #c98a00;background:rgba(201,138,0,.08);font-size:.92em}.aiauto ul{margin:4px 0 0 18px;padding:0}';
   document.head.appendChild(st);
   document.addEventListener('DOMContentLoaded', () => {
     const pr = document.querySelector('.prog'); if (!pr) return;

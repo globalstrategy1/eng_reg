@@ -1,0 +1,365 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  영문규정운영포탈 (KRX English regulation portal). S3 site + CloudFront (basic auth) +
+  Lambda API (function URL behind CloudFront OAC) + update detector Lambda + DynamoDB + monthly schedule.
+  Deploy with infra/deploy.sh (it uploads the Lambda code and creates the API-key parameters).
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: krx
+    AllowedPattern: '[a-z][a-z0-9-]{1,15}'
+    Description: Name prefix for every resource.
+  CodeBucket:
+    Type: String
+    Description: S3 bucket (same Region) that holds the Lambda zip files (made by deploy.sh).
+  ApiCodeKey:
+    Type: String
+    Default: lambda/api.zip
+  DetectorCodeKey:
+    Type: String
+    Default: lambda/detector.zip
+  BasicAuthCredential:
+    Type: String
+    NoEcho: true
+    Description: base64("id:password") for the site login (deploy.sh computes it).
+  ClaudeModel:
+    Type: String
+    Default: claude-fable-5-2
+  GeminiModel:
+    Type: String
+    Default: gemini-flash-latest
+
+Resources:
+  # ---------- data ----------
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${Prefix}-docs'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: coll, AttributeType: S }
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: coll, KeyType: HASH }
+        - { AttributeName: id, KeyType: RANGE }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub '${Prefix}-regulation-portal-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: uploads-cleanup        # temporary upload files (대비표·번역본) that the detector reads once
+            Status: Enabled
+            Prefix: uploads/
+            ExpirationInDays: 7
+          - Id: old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontOAC
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt SiteBucket.Arn, !Sub '${SiteBucket.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  # ---------- Lambda: update detector (KRX 법무포털 확인, 대비표 읽기, AI 검토 작업) ----------
+  DetectorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Prefix}-update-detector-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: detector-access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [!Sub '${SiteBucket.Arn}/baseline/*', !Sub '${SiteBucket.Arn}/uploads/*']
+              - Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub '${SiteBucket.Arn}/uploads/*'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/gemini-api-key'
+                  - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/anthropic-api-key'
+                  - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/nvidia-api-key'
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: '*'
+                Condition: { StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' } }
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${Prefix}-update-detector*'
+
+  DetectorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Prefix}-update-detector'
+      RetentionInDays: 90
+
+  DetectorFn:
+    Type: AWS::Lambda::Function
+    DependsOn: DetectorLogs
+    Properties:
+      FunctionName: !Sub '${Prefix}-update-detector'
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: detector.handler
+      Timeout: 600
+      MemorySize: 512
+      Role: !GetAtt DetectorRole.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref DetectorCodeKey }
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          BUCKET: !Ref SiteBucket
+          CLAUDE_MODEL: !Ref ClaudeModel
+          CLAUDE_PARAM: !Sub '/${Prefix}/anthropic-api-key'
+          NVIDIA_PARAM: !Sub '/${Prefix}/nvidia-api-key'
+          GEMINI_MODEL: !Ref GeminiModel
+          GEMINI_PARAM: !Sub '/${Prefix}/gemini-api-key'
+
+  # ---------- Lambda: site API (/api/*) ----------
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Prefix}-decisions-lambda-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: decisions-access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt DetectorFn.Arn
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${SiteBucket.Arn}/uploads/*'
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${Prefix}-decisions-api*'
+
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Prefix}-decisions-api'
+      RetentionInDays: 90
+
+  ApiFn:
+    Type: AWS::Lambda::Function
+    DependsOn: ApiLogs
+    Properties:
+      FunctionName: !Sub '${Prefix}-decisions-api'
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: app.handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt ApiRole.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref ApiCodeKey }
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          BUCKET: !Ref SiteBucket
+          DETECTOR_FN: !Ref DetectorFn
+
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt ApiFn.Arn
+      AuthType: AWS_IAM
+
+  ApiUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFn
+      Action: lambda:InvokeFunctionUrl
+      Principal: cloudfront.amazonaws.com
+      FunctionUrlAuthType: AWS_IAM
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFn
+      Action: lambda:InvokeFunction
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+
+  # ---------- CloudFront ----------
+  S3Oac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${Prefix}-site-oac-${AWS::Region}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  LambdaOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${Prefix}-api-oac-${AWS::Region}'
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  BasicAuthFn:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${Prefix}-basic-auth-${AWS::Region}'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Site login (id/password) on every request
+        Runtime: cloudfront-js-2.0
+      FunctionCode: !Sub |
+        function handler(event) {
+          var req = event.request;
+          var a = req.headers.authorization;
+          if (!a || a.value !== 'Basic ${BasicAuthCredential}') {
+            return { statusCode: 401, statusDescription: 'Unauthorized',
+              headers: { 'www-authenticate': { value: 'Basic realm="KRX Translation Review", charset="UTF-8"' }, 'cache-control': { value: 'no-store' } } };
+          }
+          return req;
+        }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub '${Prefix} 영문규정운영포탈'
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        DefaultRootObject: index.html
+        Origins:
+          - Id: s3-site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt S3Oac.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+          - Id: lambda-api
+            DomainName: !Select [2, !Split ['/', !GetAtt ApiUrl.FunctionUrl]]
+            OriginAccessControlId: !GetAtt LambdaOac.Id
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: s3-site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt BasicAuthFn.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: lambda-api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            FunctionAssociations:
+              - EventType: viewer-request
+                FunctionARN: !GetAtt BasicAuthFn.FunctionMetadata.FunctionARN
+
+  # ---------- monthly update check (매월 1~10일 09:00 KST, 첫 영업일에만 실제 확인) ----------
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${Prefix}-detector-scheduler-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: invoke-detector
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!GetAtt DetectorFn.Arn, !Sub '${DetectorFn.Arn}:*']
+
+  MonthlyCheck:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub '${Prefix}-monthly-update-check'
+      ScheduleExpression: cron(0 9 1-10 * ? *)
+      ScheduleExpressionTimezone: Asia/Seoul
+      FlexibleTimeWindow: { Mode: 'OFF' }
+      State: ENABLED
+      Target:
+        Arn: !GetAtt DetectorFn.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"trigger": "schedule"}'
+
+Outputs:
+  SiteUrl:
+    Value: !Sub 'https://${Distribution.DomainName}'
+  DistributionId:
+    Value: !Ref Distribution
+  SiteBucketName:
+    Value: !Ref SiteBucket
+  TableName:
+    Value: !Ref Table

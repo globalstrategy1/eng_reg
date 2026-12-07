@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>KRX 영문 규정 작업판</title>
+<title>영문규정운영포탈</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -50,6 +50,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sev{font-size:12px;font-weight:700;padding:0 5px}
 .sev.상{background:var(--acc);color:#fff}.sev.중{background:#f2b632;color:#2a1d00}.sev.하{background:var(--line)}
 .chk{font-size:12px;color:var(--hold);font-weight:700}
+.code{display:inline-block;font:700 11px/1 ui-monospace,Menlo,monospace;padding:3px 5px;margin-right:6px;border:1.5px solid currentColor;border-radius:3px;vertical-align:1px}.code.cA{color:#c0392b}.code.cB{color:#1a5fb4}.code.cC{color:#7b3fa0}.code.cD{color:#8a6d00}.code.cE{color:#5e6a7d}
+.sev.불일치{background:var(--acc);color:#fff}
+.sev.부적절{background:#f2b632;color:#2a1d00}
+.sev.신규{background:var(--line)}
+.tpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tpair>div{border:1px solid var(--line);padding:8px 10px}.tpair .lb{display:block;font-size:12px;color:var(--mute)}
+.tcmp{display:grid;grid-template-columns:1fr;border:1px solid var(--line);margin:6px 0}.tch,.tcr{display:grid;grid-template-columns:1fr 1fr}.tch span{font-size:12px;font-weight:700;padding:6px 10px;background:#eef1f6;color:#1f2a44}.tcl{font-size:12px;color:var(--mute);padding:6px 10px 0;border-top:1px solid var(--line)}.tcr p{margin:0;padding:4px 10px 8px;white-space:pre-wrap;line-height:1.55}.tcr p+p{border-left:1px solid var(--line)}
+mark.tk{background:#fde68a;color:inherit}mark.tok{background:#c9f0dc;color:inherit}mark.tbad{background:#fbd0d6;color:inherit}
+@media (max-width:760px){.tpair,.tch,.tcr{grid-template-columns:1fr}.tch span+span{display:none}.tcr p+p{border-left:0;border-top:1px dashed var(--line)}}
+.aoin{display:block;font-size:12px;color:var(--mute);margin-top:2px}.code.cF{color:#0f7b5b}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .code.cA{color:#ff8a7a}:root:not([data-theme=light]) .code.cB{color:#7fb2ff}:root:not([data-theme=light]) .code.cC{color:#c99bf0}:root:not([data-theme=light]) .code.cD{color:#e8c64a}:root:not([data-theme=light]) .code.cE{color:#a9b4c6}:root:not([data-theme=light]) .code.cF{color:#5fd6aa}}
 .detail{overflow-y:auto;min-height:0;padding:20px max(3vw,16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) clamp(16px,3vw,36px)}
 .back{display:none}
 .dh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:6px}
@@ -169,11 +179,11 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 
 <div class=app id=app>
 <header class=bar>
-<h1>KRX 영문 규정 작업판</h1>
+<h1>영문규정운영포탈</h1>
 <div class=tabs role=tablist>
 <button class=tab id=tab-home role=tab aria-selected=false data-tab=home>홈</button>
-<button class=tab id=tab-terms role=tab aria-selected=true data-tab=terms>용어 통일<small id=n-terms></small></button>
-<button class=tab id=tab-finds role=tab aria-selected=false data-tab=finds>수정 목록<small id=n-finds></small></button>
+<button class=tab id=tab-terms role=tab aria-selected=true data-tab=terms>용어 검토<small id=n-terms></small></button>
+<button class=tab id=tab-finds role=tab aria-selected=false data-tab=finds>오류 검토<small id=n-finds></small></button>
 <button class=tab id=tab-upd role=tab aria-selected=false data-tab=upd>개정 번역<small id=n-upd></small></button>
 </div>
 <div class=prog><span class=t id=progtxt>불러오는 중</span><div class=pb id=pb></div><button class=btn id=export hidden>CSV 내보내기</button></div>
@@ -183,6 +193,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <input type=search id=q placeholder="규정·조문·용어·문구 검색" autocomplete=off>
 <select id=fcat aria-label="유형"></select>
 <select id=freg aria-label="규정"></select>
+<select id=fsort aria-label="정렬" hidden><option value="">조문 순</option><option value="sev">중요도 높은 순 (상→중→하)</option><option value="sevr">중요도 낮은 순 (하→중→상)</option></select>
 <div class=seg id=fstat role=group aria-label="결정 상태">
 <button data-s=all aria-pressed=true>전체</button><button data-s=open aria-pressed=false>미결정</button><button data-s=accept aria-pressed=false>채택</button><button data-s=hold aria-pressed=false>보류</button><button data-s=reject aria-pressed=false>기각</button>
 </div>
@@ -195,8 +206,10 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <div class=toast id=toast></div>
 
 <script src="aws-runtime.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
 <script src="docx.js"></script>
+<script src="regdocx.js"></script>
+<script src="final.js"></script>
 <script src="hwp.js"></script>
 <script src="home.js"></script>
 <script src="workflow.js"></script>
@@ -208,9 +221,11 @@ const LS = { get(k, d) { try { const v = localStorage.getItem('krxdec:' + k); re
 const LABEL = { accept: '채택', hold: '보류', reject: '기각' };
 const TLABEL = { accept: '확정', hold: '보류', reject: '현행 유지' };
 
+const SHOW_AOI = true; // 정관 지적사항만 표시 (기존 항목은 숨김)
+let G0 = [];
 let updOpen = 0, F = [], G = [], dec = {}, db = null, user = null, me = null, canWrite = true, localMode = false;
 let tab = LS.get('tab', 'home'), cur = { terms: LS.get('cur-terms', null), finds: LS.get('cur-finds', null) };
-let filt = { q: '', cat: '', reg: '', s: 'all' }, bulkArm = false, autoNext = LS.get('auto', true);
+let filt = { q: '', cat: '', reg: '', s: 'all', sort: LS.get('fsort', '') }, bulkArm = false, autoNext = LS.get('auto', true);
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 1800); }
 function banner(t) { const b = $('#banner'); b.textContent = t || ''; b.classList.toggle('show', !!t); }
@@ -218,37 +233,89 @@ function banner(t) { const b = $('#banner'); b.textContent = t || ''; b.classLis
 const items = () => tab === 'terms' ? G : tab === 'finds' ? F : [];
 function visible() {
   const q = filt.q.trim().toLowerCase();
-  return items().filter(x => {
+  const SV = { 상: 0, 중: 1, 하: 2 };
+  const out = items().filter(x => {
     const d = dec[x.id], st = d ? d.status : 'open';
     if (filt.s !== 'all' && st !== filt.s) return false;
     if (tab === 'finds') {
-      if (filt.cat && x.type !== filt.cat) return false;
+      if (filt.cat && !(filt.cat.length === 1 ? x.code[0] === filt.cat : x.code === filt.cat)) return false;
       if (filt.reg && x.reg !== filt.reg) return false;
-      if (q && !(x.reg + ' ' + x.regEn + ' ' + x.art + ' ' + x.type + ' ' + x.desc + ' ' + x.ko + ' ' + x.en).toLowerCase().includes(q)) return false;
+      if (q && !(x.code + ' ' + x.cat + ' ' + x.reg + ' ' + x.regEn + ' ' + x.art + ' ' + x.type + ' ' + x.desc + ' ' + x.ko + ' ' + x.en).toLowerCase().includes(q)) return false;
     } else {
       if (filt.cat && x.pri !== filt.cat) return false;
       if (q && !(x.ko + ' ' + x.rec + ' ' + x.why + ' ' + x.vars.map(v => v.v + ' ' + v.regs).join(' ')).toLowerCase().includes(q)) return false;
     }
     return true;
   });
+  if (tab === 'finds' && filt.sort) out.sort((a, b) => ((SV[a.sev] ?? 3) - (SV[b.sev] ?? 3)) * (filt.sort === 'sev' ? 1 : -1));
+  return out;
 }
 
 function fillFilters() {
   const fc = $('#fcat'), fr = $('#freg');
   if (tab === 'finds') {
-    const types = [...new Set(F.map(f => f.type))];
-    const cnt = t => F.filter(f => f.type === t).length;
-    fc.innerHTML = '<option value="">모든 유형</option>' + types.sort((a, b) => cnt(b) - cnt(a)).map(t => `<option value="${esc(t)}">${esc(t)} (${cnt(t)})</option>`).join('');
+    const codes = [...new Set(F.map(f => f.code))].sort();
+    const cnt = c => F.filter(f => c.length === 1 ? f.code[0] === c : f.code === c).length;
+    const grps = [...new Set(codes.map(c => c[0]))];
+    fc.innerHTML = '<option value="">모든 오류 유형</option>' + grps.map(g => { const gl = F.find(f => f.code[0] === g).grp; return `<optgroup label="${esc(gl)}"><option value="${g}">${esc(gl)} 전체 (${cnt(g)})</option>` + codes.filter(c => c[0] === g).map(c => `<option value="${c}">${esc(F.find(f => f.code === c).cat)} (${cnt(c)})</option>`).join('') + '</optgroup>'; }).join('');
     const regs = [...new Set(F.map(f => f.reg))].sort();
     fr.innerHTML = '<option value="">모든 규정</option>' + regs.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
-    fr.hidden = false;
+    fr.hidden = false; $('#fsort').hidden = false;
   } else {
-    fc.innerHTML = '<option value="">모든 우선순위</option>' + ['상', '중', '하'].map(p => `<option value="${p}">우선순위 ${p}</option>`).join('');
-    fr.hidden = true;
+    const pris = ['상', '중', '하', '불일치', '부적절', '신규'].filter(p => G.some(g => g.pri === p));
+    fc.innerHTML = `<option value="">${SHOW_AOI ? '모든 판정' : '모든 우선순위'}</option>` + pris.map(p => `<option value="${p}">${priL(p)} (${G.filter(g => g.pri === p).length})</option>`).join('');
+    fr.hidden = true; $('#fsort').hidden = true;
   }
-  fc.value = filt.cat; fr.value = filt.reg;
+  fc.value = filt.cat; fr.value = filt.reg; $('#fsort').value = filt.sort;
 }
 
+// 용어 검토: 국문·영문 대조 (baseline/{no}.json 의 현행 조문에서 해당 용어가 나오는 문장을 나란히)
+const BL = {};
+let REGNO = null; // 규정명 -> 번호 (오류 검토 데이터에서)
+const regNo = r => { if (!REGNO) { REGNO = {}; F.forEach(f => { REGNO[f.reg] = f.no; }); } return REGNO[r]; };
+const blLoad = no => BL[no] || (BL[no] = fetch('baseline/' + no + '.json').then(r => r.json()).catch(() => null));
+const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+function tParas(t, ko) { const out = []; for (const l of String(t || '').split('\n')) { const s = l.trim(); const st = ko ? CIRC.includes(s[0]) : /^\(\d+\)/.test(s); if (st || !out.length) out.push([l]); else out[out.length - 1].push(l); } return out; }
+function tPairs(a) { const k = tParas(a.ko, 1), e = tParas(a.en, 0); if (k.length !== e.length) return [[a.ko, a.en]]; const r = []; k.forEach((kp, i) => { const ep = e[i]; if (kp.length === ep.length) kp.forEach((l, j) => r.push([l, ep[j]])); else r.push([kp.join('\n'), ep.join('\n')]); }); return r; }
+const tRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function koKeys(x) { return x.ko.split(/\s*\/\s*/).map(s => s.replace(/\(.*?\)/g, '').trim()).filter(Boolean); }
+function koRegex(x) { const ks = koKeys(x).sort((a, b) => b.length - a.length); return ks.length ? new RegExp(ks.map(k => k.length === 1 ? `(?<![가-힣])${tRe(k)}(?![가-힣])` : tRe(k)).join('|'), 'g') : null; }
+function enWords(x) {
+  const clean = s => s.replace(/[가-힣]+/g, '').replace(/\(\s*\)/g, '').trim();
+  const rec = x.rec.replace(/\)/g, '').split(/\s*\(\s*|\s*\/\s*/).map(clean).filter(s => s.length > 1);
+  const avoid = x.vars.flatMap(v => v.v.replace(/\(.*?\)/g, '').split(/\s*\/\s*|·/)).map(clean).filter(s => s.length > 1);
+  return { rec, avoid };
+}
+function markKo(t, re) { const h = esc(t); if (!re) return h; return h.replace(new RegExp(re.source.replace(/&/g, '&amp;'), 'g'), m => `<mark class=tk>${m}</mark>`); }
+function markEn(t, w) {
+  const h = esc(t), all = w.rec.concat(w.avoid).map(s => esc(s)).sort((a, b) => b.length - a.length);
+  if (!all.length) return h;
+  const av = new Set(w.avoid.map(s => esc(s).toLowerCase()));
+  return h.replace(new RegExp(all.map(tRe).join('|'), 'gi'), m => `<mark class="${av.has(m.toLowerCase()) ? 'tbad' : 'tok'}">${m}</mark>`);
+}
+async function termCmp(x) {
+  const el = document.getElementById('tcmp'); if (!el) return;
+  const re = koRegex(x), w = enWords(x);
+  const cited = new Set([...x.why.matchAll(/제(\d+)조(?:의(\d+))?/g)].map(m => m[2] ? m[1] + '-' + m[2] : m[1]));
+  const regs = String(x.regs || '').split(/\s*,\s*/).filter(r => regNo(r));
+  const rows = []; let total = 0;
+  for (const rg of regs) {
+    const d = await blLoad(regNo(rg)); if (!d || !re) continue;
+    const hits = d.articles.filter(a => !a.del && (re.lastIndex = 0, re.test(a.ko)));
+    total += hits.length;
+    hits.sort((a, b) => (cited.has(b.id) ? 1 : 0) - (cited.has(a.id) ? 1 : 0));
+    let n = 0;
+    for (const a of hits) {
+      if (n >= 4) break;
+      const p = tPairs(a).find(([k]) => (re.lastIndex = 0, re.test(k))); if (!p) continue;
+      rows.push({ loc: `${rg} 제${a.id.replace('-', '조의').replace(/^(\d+)$/, '$1')}${a.id.includes('-') ? '' : '조'}`, ko: p[0], en: p[1] }); n++;
+    }
+  }
+  if (cur.terms !== x.id) return;
+  const head = `<div class=tpair><div><span class=lb>국문 용어</span><b>${esc(x.ko)}</b></div><div><span class=lb>권고 영문</span><b>${esc(x.rec)}</b></div></div>`;
+  el.innerHTML = head + (rows.length ? `<div class=tcmp><div class=tch><span>국문 (현행)</span><span>영문 (현행)</span></div>${rows.map(r => `<div class=tcl>${esc(r.loc)}</div><div class=tcr><p>${markKo(r.ko, re)}</p><p>${markEn(r.en, w)}</p></div>`).join('')}</div><p class=meta>현행 조문 ${total}곳에 나옴${total > rows.length ? ` · ${rows.length}곳 표시` : ''} · <mark class=tok>권고 표현</mark> <mark class=tbad>바꿔야 할 표현</mark></p>` : '<p class=meta>현행 조문에서 대조할 문장을 찾지 못했습니다.</p>');
+}
+function priL(p) { return (/^[상중하]$/.test(p) ? '우선순위 ' : '판정 ') + p; }
 function progress() {
   const done = arr => arr.filter(x => dec[x.id]).length;
   const a = tab === 'home' ? G.concat(F) : items(), d = done(a);
@@ -268,12 +335,12 @@ function renderList() {
   const rows = v.map(x => {
     const d = dec[x.id], cls = d ? d.status : '';
     if (tab === 'finds') {
-      return `<button class=item data-id="${x.id}" aria-current="${cur.finds === x.id}"><span class="dot ${cls}"></span><span><span class=it1><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}${x.chk ? '<span class=chk>확인 필요</span>' : ''}</span><span class=it2>${esc(x.type)} · ${esc(x.desc)}</span></span></button>`;
+      return `<button class=item data-id="${x.id}" aria-current="${cur.finds === x.id}"><span class="dot ${cls}"></span><span><span class=it1><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span><span class="code c${esc(x.code[0])}">${esc(x.code)}</span>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}${x.chk ? '<span class=chk>확인 필요</span>' : ''}</span><span class=it2>${esc(x.type)} · ${esc(x.desc)}</span></span></button>`;
     }
     const chosen = d && d.choice ? ` → ${esc(d.choice)}` : '';
     return `<button class=item data-id="${x.id}" aria-current="${cur.terms === x.id}"><span class="dot ${cls}"></span><span><span class=it1><span class="sev ${esc(x.pri)}">${esc(x.pri)}</span>${esc(x.ko)}</span><span class=it2>권고 ${esc(x.rec)}${chosen}</span></span></button>`;
   }).join('');
-  $('#list').innerHTML = `<div class=lhead><span>${v.length}건 표시</span>${bulk}</div>` + (rows || '<div class=empty>조건에 맞는 항목이 없습니다. 필터를 바꿔 보세요.</div>');
+  $('#list').innerHTML = `<div class=lhead><span>${v.length}건 표시${SHOW_AOI ? `<span class=aoin>전수조사 ${tab === 'terms' ? '용어' : '지적사항'} · ${(R => R.length > 5 ? `${R.length}개 규정` : esc(R.join(' · ')))([...new Set(F.map(f => f.reg))])}</span>` : ''}</span>${bulk}</div>` + (rows || '<div class=empty>조건에 맞는 항목이 없습니다. 필터를 바꿔 보세요.</div>');
 }
 
 async function whoLine(d) {
@@ -294,8 +361,8 @@ async function renderDetail() {
   const stamp = s => `<button class="stamp ${s}${d && d.status === s ? ' on' : ''}" data-stamp="${s}" ${canWrite ? '' : 'disabled'}>${L[s]}<small>${s === 'accept' ? (tab === 'terms' ? '선택한 표현으로 통일' : '권고대로 수정') : s === 'hold' ? '추가 확인' : (tab === 'terms' ? '바꾸지 않음' : '수정하지 않음')}</small></button>`;
   let body;
   if (tab === 'finds') {
-    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}</h2><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span>${x.chk ? '<span class=chk>확인 필요</span>' : ''}</div>
-<div class=meta>${esc(x.cat)} · ${esc(x.type)} · ${esc(x.regEn)}</div>
+    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.reg)} ${esc(x.art)}${x.para ? '(' + esc(x.para) + ')' : ''}</h2><span class="sev ${esc(x.sev)}">${esc(x.sev)}</span><span class="code c${esc(x.code[0])}">${esc(x.code)}</span>${x.chk ? '<span class=chk>확인 필요</span>' : ''}</div>
+<div class=meta>${esc(x.grp)} › <b>${esc(x.cat)}</b> · ${esc(x.type)} · ${esc(x.regEn)}</div>
 <p class=desc>${esc(x.desc)}</p>
 ${x.ko ? `<div class=blk><span class=lb>국문</span><p>${esc(x.ko)}</p></div>` : ''}
 ${x.en ? `<div class=blk><span class=lb>영문</span><p>${esc(x.en)}</p></div>` : ''}
@@ -306,8 +373,9 @@ ${x.en ? `<div class=blk><span class=lb>영문</span><p>${esc(x.en)}</p></div>` 
     const opts = [{ v: x.rec, rec: true, c: null }].concat(x.vars.filter(v => !x.rec.toLowerCase().startsWith(v.v.split(' (')[0].toLowerCase())).map(v => ({ v: v.v, c: v.c, regs: v.regs, avoid: v.avoid, ex: v.ex, loc: v.loc })));
     const recVar = x.vars.find(v => x.rec.toLowerCase().startsWith(v.v.split(' (')[0].toLowerCase()));
     const isCustom = choice && !opts.some(o => o.v === choice);
-    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.ko)}</h2><span class="sev ${esc(x.pri)}">우선순위 ${esc(x.pri)}</span></div>
+    body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.ko)}</h2><span class="sev ${esc(x.pri)}">${esc(priL(x.pri))}</span></div>
 <p class=desc>${esc(x.why)}</p>
+${SHOW_AOI ? '<div id=tcmp><p class=meta>국문·영문 대조를 불러오는 중…</p></div>' : ''}
 <label class=f>통일할 영문 표현</label>
 <div class=vars role=radiogroup>
 ${opts.map((o, i) => { const sel = choice ? choice === o.v : o.rec; return `<label class="var${sel ? ' sel' : ''}"><input type=radio name=ch value="${esc(o.v)}" ${sel ? 'checked' : ''} ${canWrite ? '' : 'disabled'}><span><b>${esc(o.v)}</b>${o.rec ? '<span class=recb>권고</span>' : ''}${o.avoid ? '<span class=avoid>바꿔야 할 표현</span>' : ''}${o.rec && recVar ? `<div class=r>현재 ${recVar.c}건: ${esc(recVar.regs)}</div><div class=e>예) ${esc(recVar.loc)}: ${esc(recVar.ex)}</div>` : ''}${o.regs ? `<div class=r>${esc(o.regs)}</div>` : ''}${o.ex ? `<div class=e>예) ${esc(o.loc)}: ${esc(o.ex)}</div>` : ''}</span><span class=c>${o.c != null ? o.c + '건' : (recVar ? recVar.c + '건' : '')}</span></label>`; }).join('')}
@@ -318,6 +386,7 @@ ${opts.map((o, i) => { const sel = choice ? choice === o.v : o.rec; return `<lab
 <label class=f for=note>메모</label><textarea id=note ${canWrite ? '' : 'disabled'} placeholder="결정 근거, 확인할 사항">${esc(d && d.note || '')}</textarea>
 <div class=stamps>${stamp('accept')}${stamp('hold')}${stamp('reject')}</div>
 <div class=nav><div class=who id=who></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class=meta style="display:flex;gap:6px;align-items:center"><input type=checkbox id=auto ${autoNext ? 'checked' : ''}> 결정 후 다음 미결정으로</label>${d && canWrite ? '<button class=btn id=undo>결정 취소</button>' : ''}<button class=btn id=prev>이전</button><button class=btn id=next>다음</button></div></div>`;
+  if (tab === 'terms' && SHOW_AOI) termCmp(x);
   $('#who').innerHTML = await whoLine(d);
 }
 
@@ -398,7 +467,7 @@ async function exportCsv() {
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
   const rows = [['ID', '구분', '규정/용어', '조', '항', '유형', '심각도', '결정', '최종안/통일 표현', '메모', '결정자', '결정 시각', '수정 권고', '국문', '영문'].map(q).join(',')];
   for (const g of G) { const d = dec[g.id]; rows.push([g.id, '용어 통일', g.ko, '', '', '', g.pri, d ? TLABEL[d.status] : '미결정', d ? d.choice : '', d ? d.note : '', d && d.by ? (ps[d.by] && ps[d.by].name || '') : '', d ? d.at : '', g.rec, '', ''].map(q).join(',')); }
-  for (const f of F) { const d = dec[f.id]; rows.push([f.id, '수정 목록', f.reg, f.art, f.para, f.type, f.sev, d ? LABEL[d.status] : '미결정', d ? (d.final || '') : '', d ? d.note : '', d && d.by ? (ps[d.by] && ps[d.by].name || '') : '', d ? d.at : '', f.fix, f.ko, f.en].map(q).join(',')); }
+  for (const f of F) { const d = dec[f.id]; rows.push([f.id, '수정 목록', f.reg, f.art, f.para, f.cat + ' · ' + f.type, f.sev, d ? LABEL[d.status] : '미결정', d ? (d.final || '') : '', d ? d.note : '', d && d.by ? (ps[d.by] && ps[d.by].name || '') : '', d ? d.at : '', f.fix, f.ko, f.en].map(q).join(',')); }
   const csv = '﻿' + rows.join('\r\n');
   if (!dl) { toast('이 화면에서는 파일을 저장할 수 없습니다'); return; }
   try { await dl.save({ filename: 'KRX_번역수정_결정.csv', data: csv }); } catch (e) { if (e && e.code !== 'declined') toast('파일을 저장하지 못했습니다'); }
@@ -431,6 +500,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'fcat') { filt.cat = e.target.value; bulkArm = false; renderList(); }
+  if (e.target.id === 'fsort') { filt.sort = e.target.value; LS.set('fsort', filt.sort); bulkArm = false; renderList(); }
   if (e.target.id === 'freg') { filt.reg = e.target.value; bulkArm = false; renderList(); }
   if (e.target.id === 'auto') { autoNext = e.target.checked; LS.set('auto', autoNext); }
 });
@@ -448,12 +518,13 @@ document.addEventListener('keydown', e => {
 async function boot() {
   try {
     const [f, g] = await Promise.all([fetch('findings.json').then(r => r.json()), fetch('glossary.json').then(r => r.json())]);
-    F = f; G = g;
+    F = f; G = g; G0 = g;
+    if (SHOW_AOI) { const [af, ag] = await Promise.all([fetch('aoi_findings.json').then(r => r.json()), fetch('aoi_glossary.json').then(r => r.json())]); F = af; G = ag; }
   } catch (e) { $('#list').innerHTML = '<div class=empty>검토 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.</div>'; return; }
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if (tab === 'terms' || tab === 'finds') fillFilters(); render();
   $('#export').hidden = tab === 'upd' || tab === 'home';
-  const api = () => ({ db, user, me, get canWrite() { return canWrite && !!db; }, G, dec: () => dec, toast, tab: () => tab, counts: n => { updOpen = n; $('#n-upd').textContent = n ? ' ' + n : ''; if (tab === 'home' && window.KRXHOME) KRXHOME.render(); }, stats: () => ({ terms: G.length, termsDone: G.filter(g => dec[g.id]).length, finds: F.length, findsDone: F.filter(f => dec[f.id]).length, upd: updOpen }) });
+  const api = () => ({ db, user, me, get canWrite() { return canWrite && !!db; }, G: G0, HG: G, dec: () => dec, toast, tab: () => tab, counts: n => { updOpen = n; $('#n-upd').textContent = n ? ' ' + n : ''; if (tab === 'home' && window.KRXHOME) KRXHOME.render(); }, stats: () => ({ terms: G.length, termsDone: G.filter(g => dec[g.id]).length, finds: F.length, findsDone: F.filter(f => dec[f.id]).length, upd: updOpen }) });
   const startWf = () => { if (window.KRXHOME) KRXHOME.init(api()); if (window.KRXWF) KRXWF.init(api()); };
   if (!window.claude) { localMode = true; dec = LS.get('local-dec', {}); banner('공유 저장소에 연결되지 않아 결정이 이 기기에만 저장됩니다.'); render(); startWf(); return; }
   [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);

@@ -50,6 +50,9 @@ jobs:
 
   deploy:
     needs: check
+    # 아래 AWS 값은 개인 계정(시험 서버) 기준입니다. 다른 저장소(예: 공용 저장소)에서는 배포 단계를 건너뜁니다.
+    # 공용 계정 서버는 infra/deploy.sh 로 배포합니다.
+    if: github.repository == 'seungyeonkim0905-sys/globalregulation'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

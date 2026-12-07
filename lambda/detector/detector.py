@@ -1,7 +1,8 @@
 """KRX regulation update detector.
 Monthly: read the KRX legal portal 'recent amendments' list, compare the amended text of tracked
 regulations with the effective text (baseline in S3 + completed updates in DynamoDB), create
-update cases for changed articles, and summarise each case with the Gemini API."""
+update cases for changed articles, and summarise each case with Claude (Anthropic API key in SSM);
+Gemini is used only when no Claude key is set or as a backup when the Claude call fails."""
 import datetime as dt
 import http.cookiejar
 import json
@@ -12,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import anthropic
 import boto3
 from boto3.dynamodb.conditions import Key
 import holidays
@@ -24,6 +26,14 @@ SSM = boto3.client("ssm")
 BUCKET = os.environ["BUCKET"]
 GEMINI_PARAM = os.environ.get("GEMINI_PARAM", "/krx/gemini-api-key")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+CLAUDE_PARAM = os.environ.get("CLAUDE_PARAM", "/krx/anthropic-api-key")
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-fable-5-2")
+NVIDIA_PARAM = os.environ.get("NVIDIA_PARAM", "/krx/nvidia-api-key")
+NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "")          # empty: first available of NVIDIA_PREFERRED
+NVIDIA_PREFERRED = ["nvidia/nemotron-3-ultra-550b-a55b", "minimaxai/minimax-m3.1-flash", "mistralai/mistral-large-4-1t-a52b",
+                    "z-ai/glm-5.3-flash", "moonshotai/kimi-k3.1-pro"]   # 2026-12 comparison: first two caught all planted errors fastest
+NVIDIA_URL = "https://integrate.api.nvidia.com/v1"
+PRIMARY = [GEMINI_MODEL]   # model the current run is meant to use (set by ai_keys)
 PREFERRED = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
 _AVAILABLE = {}
 PORTAL = "https://rule.krx.co.kr"
@@ -146,7 +156,7 @@ def compare(old, new):
     return sorted(ch, key=lambda c: sid(c["id"]))
 
 
-# ---------- Gemini summary ----------
+# ---------- AI summary ----------
 CHL = {"new": "신설", "modified": "개정", "deleted": "삭제"}
 
 
@@ -154,17 +164,151 @@ def art_label(i):
     return "제" + i.replace("-", "조의") + ("" if "-" in i else "조")
 
 
+def provider(model):
+    m = str(model)
+    return "Claude" if m.startswith("claude") else "Gemini" if m.startswith("gemini") else "NVIDIA"
+
+
 def summary_header(model):
-    backup = f" · 예비 모델 사용 (기본 {GEMINI_MODEL} 혼잡)" if model != GEMINI_MODEL else ""
-    return f"AI 요약 (Gemini {model}{backup} · 자동 생성, 원문과 대조해 확인하세요)"
+    backup = f" · 예비 모델 사용 (기본 {PRIMARY[0]} 실패)" if model != PRIMARY[0] else ""
+    return f"AI 요약 ({provider(model)} {model}{backup} · 자동 생성, 원문과 대조해 확인하세요)"
 
 
-def gemini_key():
+def _param(name):
     try:
-        v = SSM.get_parameter(Name=GEMINI_PARAM, WithDecryption=True)["Parameter"]["Value"].strip()
+        v = SSM.get_parameter(Name=name, WithDecryption=True)["Parameter"]["Value"].strip()
         return None if not v or v.upper().startswith("REPLACE") else v
     except Exception:
         return None
+
+
+def gemini_key():
+    return _param(GEMINI_PARAM)
+
+
+def ai_keys():
+    """{'claude': key|None, 'gemini': key|None}, or None when neither is set. Claude first when its key is set."""
+    k = {"claude": _param(CLAUDE_PARAM), "nvidia": _param(NVIDIA_PARAM), "gemini": gemini_key()}
+    PRIMARY[0] = CLAUDE_MODEL if k["claude"] else (nvidia_models(k["nvidia"]) or ["nvidia"])[0] if k["nvidia"] else GEMINI_MODEL
+    return k if any(k.values()) else None
+
+
+_NV = {}
+
+
+def nvidia_models(key, all_models=False):
+    """Models to try with this NVIDIA key: NVIDIA_MODEL if set, else preferred models the catalog lists."""
+    if not key:
+        return []
+    if key not in _NV:
+        try:
+            req = urllib.request.Request(NVIDIA_URL + "/models", headers={"Authorization": f"Bearer {key}", "Accept": "application/json"})
+            _NV[key] = sorted(m["id"] for m in json.loads(urllib.request.urlopen(req, timeout=20).read()).get("data", []))
+        except Exception:
+            _NV[key] = []
+    if all_models:
+        return _NV[key]
+    if NVIDIA_MODEL:
+        return [NVIDIA_MODEL]
+    have = set(_NV[key])
+    return [m for m in NVIDIA_PREFERRED if m in have] or NVIDIA_PREFERRED[:2]
+
+
+def call_nvidia(key, prompt, as_json=False, max_tokens=1200):
+    system = ("You assist translators of Korea Exchange (KRX) regulations. Follow the user's instructions exactly. "
+              "Answer in the language the instructions ask for.")
+    if as_json:
+        system += " Reply with a single JSON value only: no code fences, no commentary before or after it."
+    last = None
+    for model in (nvidia_models(key)[:1] if NVIDIA_MODEL else nvidia_models(key)[:2]):
+        body = json.dumps({"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                           "temperature": 0.1 if as_json else 0.2, "max_tokens": max(4096, max_tokens * 2), "stream": False}).encode()
+        req = urllib.request.Request(NVIDIA_URL + "/chat/completions", data=body,
+                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "application/json"})
+        ts = time.time()
+        try:
+            j = json.loads(urllib.request.urlopen(req, timeout=300).read())
+            ch = j["choices"][0]; txt = (ch.get("message") or {}).get("content") or ""
+            txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.S).strip()
+            if as_json:
+                txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt).strip()
+            u = j.get("usage") or {}
+            GEMINI_LOG.append(f"{model} {ch.get('finish_reason')} {time.time() - ts:.1f}s in={u.get('prompt_tokens')} out={u.get('completion_tokens')}")
+            if as_json and ch.get("finish_reason") == "length":
+                last = f"{model} 출력 한도 초과"; continue
+            if txt:
+                return txt, model
+            last = f"{model} 빈 응답"
+        except urllib.error.HTTPError as e:
+            try:
+                detail = e.read().decode("utf-8", "replace")[:160]
+            except Exception:
+                detail = ""
+            GEMINI_LOG.append(f"{model} {e.code} {time.time() - ts:.1f}s")
+            last = f"{model} HTTP {e.code} {detail}".strip()
+            if e.code in (401, 403):
+                return None, f"NVIDIA 인증 실패 (API 키 확인)"
+        except Exception as e:
+            GEMINI_LOG.append(f"{model} {type(e).__name__} {time.time() - ts:.1f}s")
+            last = f"{model} {type(e).__name__}"
+    return None, last or "NVIDIA 모델 없음"
+
+
+_CLIENTS = {}
+
+
+def call_claude(key, prompt, as_json=False, max_tokens=1200, effort="medium"):
+    client = _CLIENTS.get(key) or _CLIENTS.setdefault(key, anthropic.Anthropic(api_key=key, timeout=540.0, max_retries=2))
+    system = ("You assist translators of Korea Exchange (KRX) regulations. Follow the user's instructions exactly. "
+              "Answer in the language the instructions ask for.")
+    if as_json:
+        system += " Reply with a single JSON value only: no code fences, no commentary before or after it."
+    ts = time.time()
+    try:
+        # thinking is always on for Fable; output budget covers thinking + answer. Streaming avoids HTTP timeouts on long tables.
+        with client.beta.messages.stream(model=CLAUDE_MODEL, max_tokens=max(16000, max_tokens * 3), system=system,
+                                         messages=[{"role": "user", "content": prompt}], output_config={"effort": effort},
+                                         betas=["server-side-fallback-2026-07-01"], fallbacks="default") as st:
+            msg = st.get_final_message()
+    except anthropic.AuthenticationError:
+        GEMINI_LOG.append(f"{CLAUDE_MODEL} 401 {time.time() - ts:.1f}s")
+        return None, f"{CLAUDE_MODEL} 인증 실패 (API 키 확인)"
+    except anthropic.APIStatusError as e:
+        GEMINI_LOG.append(f"{CLAUDE_MODEL} {e.status_code} {time.time() - ts:.1f}s")
+        return None, f"{CLAUDE_MODEL} HTTP {e.status_code} {str(getattr(e, 'message', ''))[:160]}".strip()
+    except anthropic.APIConnectionError as e:
+        GEMINI_LOG.append(f"{CLAUDE_MODEL} {type(e).__name__} {time.time() - ts:.1f}s")
+        return None, f"{CLAUDE_MODEL} 연결 실패"
+    served = msg.model or CLAUDE_MODEL
+    u = msg.usage
+    GEMINI_LOG.append(f"{served} {msg.stop_reason} {time.time() - ts:.1f}s in={u.input_tokens} out={u.output_tokens}")
+    if msg.stop_reason == "refusal":
+        return None, f"{served} 응답 거절"
+    txt = "".join(b.text for b in msg.content if b.type == "text").strip()
+    if as_json:
+        txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt).strip()
+        if msg.stop_reason == "max_tokens":
+            return None, f"{served} 출력 한도 초과"
+    return (txt, served) if txt else (None, f"{served} 빈 응답")
+
+
+def call_ai(keys, prompt, as_json=False, max_tokens=1200, effort="medium"):
+    """Claude → NVIDIA → Gemini: each one used when its key is set, the next one when the call fails."""
+    why = None
+    if keys and keys.get("claude"):
+        txt, info = call_claude(keys["claude"], prompt, as_json, max_tokens, effort)
+        if txt:
+            return txt, info
+        why = info
+    if keys and keys.get("nvidia"):
+        txt, info = call_nvidia(keys["nvidia"], prompt, as_json, max_tokens)
+        if txt:
+            return txt, info
+        why = f"{why} / {info}" if why else info
+    if keys and keys.get("gemini"):
+        txt, info = call_gemini(keys["gemini"], prompt, as_json, max_tokens)
+        return (txt, info) if txt else (None, f"{why} / {info}" if why else info)
+    return None, why or "AI 키 없음"
 
 
 GEMINI_LOG = []
@@ -244,7 +388,7 @@ def summarize(key, reg, changes):
               "- 3~7개의 글머리표(- )로, 각 줄 앞에 조문 번호를 적는다.\n"
               "- 수치·기한·비율·인용 조문이 바뀌었으면 바뀐 값을 그대로 적는다.\n"
               "- 원문에 없는 내용은 추측하지 않는다. 머리말이나 맺음말은 쓰지 않는다.\n\n" + "\n\n".join(parts))
-    return call_gemini(key, prompt)
+    return call_ai(key, prompt)
 
 
 # ---------- 신구조문대비표 upload → changes (AI reads the comparison table) ----------
@@ -299,7 +443,7 @@ def sin_job(job, key):
               '"summary":"번역 담당자를 위한 한국어 요약. 3~7개 글머리표(- ), 각 줄 앞에 조문·별표 번호, 바뀐 수치는 그대로"}\n'
               "부칙만 바뀐 행은 articles에 넣지 않는다. 별표·별지·서식 변경은 appendices에만 넣는다.\n\n"
               f"## 신·구조문대비표\n{table[:60000]}\n\n## 참고: 조문 전문\n" + ("\n\n".join(ctx)[:60000] or "(없음)"))
-    txt, model = call_gemini(key, prompt, as_json=True, max_tokens=16000)
+    txt, model = call_ai(key, prompt, as_json=True, max_tokens=16000, effort="high")
     timing["ai"] = round(time.time() - t0, 1)
     if not txt:
         raise RuntimeError(f"AI가 대비표를 읽지 못했습니다 ({model})")
@@ -332,7 +476,7 @@ def sin_job(job, key):
         byul.append({"key": hit["key"] if hit else re.sub(r"\s", "", lab.split("]")[0].strip("[")),
                      "label": hit["label"] if hit else lab, "file": hit["file"] if hit else "",
                      "change": b.get("change") if b.get("change") in CHL else "modified", "aiLabel": lab if hit and hit["label"] != lab else ""})
-    return {"changes": changes, "byul": byul, "summary": str(data.get("summary", "")).strip(), "model": model, "defaultModel": GEMINI_MODEL, "rows": len(rows),
+    return {"changes": changes, "byul": byul, "summary": str(data.get("summary", "")).strip(), "model": model, "defaultModel": PRIMARY[0], "rows": len(rows),
             "source": src or ("baseline" if eff_is_new else "ai"), "effDate": eff_date, "timing": timing, "aiAttempts": list(GEMINI_LOG)}
 
 
@@ -362,13 +506,13 @@ def handler(event, context):
     if event.get("aiJob"):
         job = event["aiJob"]; jid = job["id"]
         try:
-            key = gemini_key()
+            key = ai_keys()
             if not key:
-                raise RuntimeError("Gemini API 키가 설정되지 않았습니다")
-            txt, model = call_gemini(key, job["prompt"], as_json=bool(job.get("json")), max_tokens=8192)
+                raise RuntimeError("AI API 키가 설정되지 않았습니다")
+            txt, model = call_ai(key, job["prompt"], as_json=bool(job.get("json")), max_tokens=8192, effort="high")
             if not txt:
                 raise RuntimeError(f"AI 응답 없음 ({model})")
-            put_doc(f"jobs/{jid}", {"status": "done", "text": txt, "model": model, "backup": model != GEMINI_MODEL, "attempts": list(GEMINI_LOG),
+            put_doc(f"jobs/{jid}", {"status": "done", "text": txt, "model": model, "backup": model != PRIMARY[0], "attempts": list(GEMINI_LOG),
                                     "at": dt.datetime.now(dt.timezone.utc).isoformat()})
         except Exception as ex:
             put_doc(f"jobs/{jid}", {"status": "error", "error": str(ex)[:300], "at": dt.datetime.now(dt.timezone.utc).isoformat()})
@@ -377,9 +521,9 @@ def handler(event, context):
         job = event["sinJob"]; jid = job["id"]
         put_doc(f"jobs/{jid}", {"status": "running", "at": dt.datetime.now(dt.timezone.utc).isoformat()})
         try:
-            key = gemini_key()
+            key = ai_keys()
             if not key:
-                raise RuntimeError("Gemini API 키가 설정되지 않았습니다")
+                raise RuntimeError("AI API 키가 설정되지 않았습니다")
             res = sin_job(job, key)
             put_doc(f"jobs/{jid}", {"status": "done", **res, "at": dt.datetime.now(dt.timezone.utc).isoformat()})
         except Exception as ex:
@@ -399,14 +543,28 @@ def handler(event, context):
         fb = first_business_day(today.year, today.month)
         if today != fb:
             return {"skipped": True, "today": today.isoformat(), "firstBusinessDay": fb.isoformat()}
-    if event.get("testGemini"):
-        key = gemini_key()
+    if event.get("probe"):                                      # test only: same prompt on several models, nothing is stored
+        pr = event["probe"]; keys = ai_keys() or {}; out = []
+        global NVIDIA_MODEL
+        for m in pr.get("models", []):
+            GEMINI_LOG.clear(); ts = time.time()
+            if m.startswith("gemini"):
+                txt, info = call_gemini(keys.get("gemini"), pr["prompt"], bool(pr.get("json")), pr.get("max_tokens", 8192))
+            else:
+                NVIDIA_MODEL = m
+                txt, info = call_nvidia(keys.get("nvidia"), pr["prompt"], bool(pr.get("json")), pr.get("max_tokens", 8192))
+            out.append({"model": m, "ok": bool(txt), "info": info, "sec": round(time.time() - ts, 1), "text": txt, "log": list(GEMINI_LOG)})
+        NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "")
+        return {"results": out}
+    if event.get("testGemini") or event.get("testAI"):
+        key = ai_keys()
         if not key:
             return {"ok": False, "error": "no_key"}
         b = s3_json("baseline/03.json")["articles"][0]
         s, info = summarize(key, {"regKo": "회원관리규정 시행세칙"}, [{"id": b["id"], "kt": b["kt"], "change": "modified", "koOld": b["ko"],
                                                               "koNew": b["ko"].replace("목적으로 한다", "목적으로 하며, 거래소가 정하는 바에 따른다")}])
-        return {"ok": bool(s), "model": info, "backup": bool(s) and info != GEMINI_MODEL, "header": summary_header(info) if s else None, "summary": s, "available": available_models(key), "attempts": GEMINI_LOG}
+        return {"ok": bool(s), "model": info, "backup": bool(s) and info != PRIMARY[0], "header": summary_header(info) if s else None, "summary": s, "claudeKey": bool(key["claude"]), "nvidiaKey": bool(key["nvidia"]), "geminiKey": bool(key["gemini"]),
+                "nvidiaModels": nvidia_models(key["nvidia"], all_models=True) if event.get("listModels") else None, "attempts": GEMINI_LOG}
     now = dt.datetime.now(KST)
     first = now.replace(day=1)
     period = (first - dt.timedelta(days=1)).strftime("%Y-%m") if event.get("trigger") == "schedule" else now.strftime("%Y-%m")
@@ -419,7 +577,7 @@ def handler(event, context):
     known_books = {u.get("bookid") for u in updates.values() if u.get("bookid")}
     portal = Portal()
     recent = portal.recent()
-    key = gemini_key()
+    key = ai_keys()
     checked, found, notes, created = 0, 0, [], []
     resummarized = 0
     models_used = []
@@ -469,7 +627,7 @@ def handler(event, context):
                 ai_model = info; models_used.append(info)
             note = f"{summary_header(info)}\n{s}" if s else f"AI 요약을 만들지 못했습니다 ({info})."
         else:
-            note = "AI 요약 없음: Gemini API 키가 설정되지 않았습니다."
+            note = "AI 요약 없음: AI API 키가 설정되지 않았습니다."
         if changes and byul:
             note += f"\n\n번역할 별표:\n{byul_lines}"
         uid = f"u-{r['no']}-{e['bookid']}"
@@ -485,10 +643,10 @@ def handler(event, context):
         found += 1; known_books.add(e["bookid"]); created.append(uid)
     summary = f"{now.strftime('%Y-%m-%d %H:%M')} 확인: 최근 제·개정 {len(recent)}건 중 대상 규정 개정 {checked}건 대조, 새 사례 {found}건" + \
               (f" · 요약 재생성 {resummarized}건" if resummarized else "") + \
-              (f" · AI 모델: {', '.join(f'{m}(예비)' if m != GEMINI_MODEL else m for m in dict.fromkeys(models_used))}" if models_used else "") + \
-              ("" if key else " · Gemini 키 미설정(요약 없음)") + ("" if not notes else " · " + "; ".join(notes[:6]))
+              (f" · AI 모델: {', '.join(f'{m}(예비)' if m != PRIMARY[0] else m for m in dict.fromkeys(models_used))}" if models_used else "") + \
+              ("" if key else " · AI 키 미설정(요약 없음)") + ("" if not notes else " · " + "; ".join(notes[:6]))
     if dry:
-        return {"dryRun": True, "checked": checked, "found": found, "created": created, "notes": notes, "recent": len(recent), "gemini": bool(key), "summary": summary}
+        return {"dryRun": True, "checked": checked, "found": found, "created": created, "notes": notes, "recent": len(recent), "ai": bool(key), "summary": summary}
     put_doc("meta/job", {"lastRun": dt.datetime.now(dt.timezone.utc).isoformat(), "period": period, "checked": checked, "found": found,
                          "note": summary, "aiModels": list(dict.fromkeys(models_used)), "trigger": (event or {}).get("trigger", "schedule")})
     return {"checked": checked, "found": found, "created": created, "notes": notes, "recent": len(recent), "gemini": bool(key)}
