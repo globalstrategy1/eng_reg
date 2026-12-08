@@ -15,8 +15,16 @@
 
   async function load() {
     if (!idx) idx = (await fetch('baseline/index.json').then(r => r.json())).filter(r => !r.skipContent);
-    if (!F) F = await fetch('findings.json').then(r => r.json());
+    if (!F) {
+      // 오류 검토 탭이 쓰는 전수조사 지적사항(aoi_findings.json)을 우선 사용. 조문 표기 "제9조의2제1항" → 기준본 조문 번호 "9-2"
+      const aoi = await fetch('aoi_findings.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      F = aoi ? aoi.map(x => { const m = /^제(\d+)조(?:의(\d+))?/.exec(x.art || ''); return { ...x, aoi: true, art: m ? m[1] + (m[2] ? '-' + m[2] : '') : x.art }; })
+              : await fetch('findings.json').then(r => r.json());
+    }
   }
+  const noDots = s => String(s || '').trim().replace(/^…+\s*/, '');
+  // 채택했는데 최종 수정안이 비어 있으면: 전수조사 항목은 "수정 권고"(고친 구절)를 수정안으로 사용
+  const replOf = (f, d) => String(d.final || '').trim() || (f.aoi && f.fix && !/→/.test(f.fix) ? noDots(f.fix) : '');
   async function db() { return window.claude ? claude.use('db') : null; }
   async function decisions() {
     const d = await db(); if (!d) return {};
@@ -80,10 +88,10 @@
       if (!d) { st.open++; continue; }
       if (d.status !== 'accept') { st.other++; continue; }
       const aid = String(f.art).replace(/^§\s*/, ''), a = arts[aid];
-      const repl = String(d.final || '').trim(), pairs = arrowPairs(f.fix), re = loose(f.en);
+      const repl = replOf(f, d), pairs = arrowPairs(f.fix), re = loose(noDots(f.en));
       let ok = false;
       if (a && a.en) {
-        if (repl) { applyRepl.last = null; const t = applyRepl(a.en, f.en, repl); if (t !== null) { a.en = t; ok = true; if (applyRepl.last) op(aid, { kind: 'applied', ...applyRepl.last, label: `${f.code} ${f.type}` }); } }
+        if (repl) { applyRepl.last = null; const t = applyRepl(a.en, noDots(f.en), repl); if (t !== null) { a.en = t; ok = true; if (applyRepl.last) op(aid, { kind: 'applied', ...applyRepl.last, label: `${f.code} ${f.type}` }); } }
         else if (!repl && pairs.length) for (const [x, y] of pairs) if (a.en.includes(x)) { a.en = a.en.split(x).join(A0 + y + A1); ok = true; op(aid, { kind: 'applied', old: x, new: y, all: true, label: `${f.code} ${f.type}` }); }
       }
       if (ok) { st.applied++; note(aid, `[반영] ${f.code} ${f.type}`); }
@@ -98,7 +106,7 @@
   async function counts(no) {
     await load(); const dec = await decisions(), st = { applied: 0, pending: 0, open: 0, other: 0 };
     for (const f of F.filter(x => x.no === no)) { const d = dec[f.id]; if (!d) st.open++; else if (d.status !== 'accept') st.other++;
-      else if (String(d.final || '').trim() || arrowPairs(f.fix).length) st.applied++; else st.pending++; }
+      else if (replOf(f, d) || arrowPairs(f.fix).length) st.applied++; else st.pending++; }
     return st;
   }
 
