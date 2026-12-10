@@ -3,7 +3,8 @@
 #   1) Lambda 코드 묶음(.zip) 만들기  2) 배포용 버킷에 올리기  3) CloudFormation 스택 배포
 #   4) AI API 키 자리(SSM SecureString) 만들기  5) site/ 를 S3에 올리기  6) CloudFront 캐시 비우기
 #
-# 사용법:  SITE_ID=아이디 SITE_PW='비밀번호' infra/deploy.sh --profile company --region ap-northeast-2 [--prefix krx]
+# 최초 설치 또는 로그인 정보 변경: SITE_ID=아이디 SITE_PW='비밀번호' infra/deploy.sh --profile company --region ap-southeast-2
+# 기존 로그인 정보를 유지하고 갱신: infra/deploy.sh --profile company --region ap-southeast-2
 #   - 비밀번호는 저장소에 넣지 마세요. 환경 변수로만 넘깁니다.
 #   - 필요한 것: aws CLI v2, python3, pip, zip
 set -euo pipefail
@@ -19,11 +20,21 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$REGION" ] || { echo "--region 이 필요합니다"; exit 1; }
-: "${SITE_ID:?SITE_ID(사이트 아이디)를 환경 변수로 주세요}"
-: "${SITE_PW:?SITE_PW(사이트 비밀번호)를 환경 변수로 주세요}"
+if { [ -n "${SITE_ID:-}" ] && [ -z "${SITE_PW:-}" ]; } ||
+   { [ -z "${SITE_ID:-}" ] && [ -n "${SITE_PW:-}" ]; }; then
+  echo "로그인 정보를 변경하려면 SITE_ID와 SITE_PW를 함께 지정해 주세요" >&2
+  exit 1
+fi
 AWS="aws --profile $PROFILE --region $REGION"
 ACCOUNT=$($AWS sts get-caller-identity --query Account --output text)
 STACK="$PREFIX-regulation-portal"
+if [ -z "${SITE_ID:-}" ]; then
+  if ! $AWS cloudformation describe-stacks --stack-name "$STACK" >/dev/null; then
+    echo "기존 스택을 확인할 수 없습니다. 처음 설치할 때는 SITE_ID와 SITE_PW가 필요합니다" >&2
+    exit 1
+  fi
+  echo "기존 사이트 로그인 정보를 유지합니다"
+fi
 CODE_BUCKET="$PREFIX-deploy-$ACCOUNT-$REGION"
 BUILD=$(mktemp -d)
 trap 'rm -rf -- "$BUILD"' EXIT
@@ -51,10 +62,13 @@ $AWS s3 cp "$BUILD/api.zip" "s3://$CODE_BUCKET/$API_KEY" --only-show-errors
 $AWS s3 cp "$BUILD/detector.zip" "s3://$CODE_BUCKET/$DET_KEY" --only-show-errors
 
 # 3) 스택
-CRED=$(printf '%s:%s' "$SITE_ID" "$SITE_PW" | base64 | tr -d '\n')
+PARAMS=(Prefix="$PREFIX" CodeBucket="$CODE_BUCKET" ApiCodeKey="$API_KEY" DetectorCodeKey="$DET_KEY")
+if [ -n "${SITE_ID:-}" ]; then
+  PARAMS+=(BasicAuthCredential="$(printf '%s:%s' "$SITE_ID" "$SITE_PW" | base64 | tr -d '\n')")
+fi
 $AWS cloudformation deploy --stack-name "$STACK" --template-file infra/krx-portal.yaml \
   --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
-  --parameter-overrides Prefix="$PREFIX" CodeBucket="$CODE_BUCKET" ApiCodeKey="$API_KEY" DetectorCodeKey="$DET_KEY" BasicAuthCredential="$CRED"
+  --parameter-overrides "${PARAMS[@]}"
 out() { $AWS cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 SITE_BUCKET=$(out SiteBucketName); DIST=$(out DistributionId); URL=$(out SiteUrl)
 
