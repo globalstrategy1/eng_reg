@@ -69,49 +69,7 @@
     return ops;
   }
 
-  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const wpat = s => String(s || '').trim().split(/\s+/).filter(Boolean).map(reEsc).join('\\s*');
-  const runText = r => [...r.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('') + '';
-  function runsOf(p) { return [...p.getElementsByTagNameNS(W, 'r')].filter(r => r.getElementsByTagNameNS(W, 't').length || r.getElementsByTagNameNS(W, 'tab').length); }
-  // replace a phrase inside one paragraph, keeping every other run (and its formatting) as it is
-  function replaceIn(doc, p, o, review, plain) {
-    const runs = runsOf(p); if (!runs.length) return false;
-    const segs = runs.map(r => { let s = ''; for (const c of r.childNodes) if (c.nodeType === 1 && c.namespaceURI === W) { if (c.localName === 't') s += c.textContent; else if (c.localName === 'tab') s += '\t'; } return s; });
-    const full = segs.join('');
-    let m = null;
-    if (!plain && (o.before || o.after)) { try { m = new RegExp(`${wpat(o.before.slice(-25))}\\s*(${wpat(o.old)})(?=\\s*${wpat(o.after.slice(0, 25))})`, 'd').exec(full); } catch (e) { m = null; } }
-    else if (plain) { try { m = new RegExp(`(${wpat(o.old)})`, 'd').exec(full); } catch (e) { m = null; } }
-    if (!m || !m.indices) return false;
-    const [s, e] = m.indices[1]; let acc = 0, i0 = -1, k0 = 0, i1 = -1, k1 = 0;
-    segs.forEach((t, i) => { if (i0 < 0 && s < acc + t.length) { i0 = i; k0 = s - acc; } if (i1 < 0 && e <= acc + t.length) { i1 = i; k1 = e - acc; } acc += t.length; });
-    if (i0 < 0 || i1 < 0) return false;
-    const r0 = runs[i0], r1 = runs[i1], parent = r0.parentNode;
-    for (let i = i0; i <= i1; i++) if (runs[i].parentNode !== parent) return false;
-    const rp0 = one(r0, 'rPr');
-    const pieces = [];
-    if (k0 > 0) pieces.push(makeRun(doc, rp0, segs[i0].slice(0, k0), 0, false));
-    const kind = o.kind === 'pending' ? 2 : 1;
-    if (o.kind === 'pending' && !review) return true;
-    pieces.push(makeRun(doc, rp0, o.kind === 'pending' ? full.slice(s, e) : o.new, kind, review));
-    if (k1 < segs[i1].length) pieces.push(makeRun(doc, one(r1, 'rPr'), segs[i1].slice(k1), 0, false));
-    for (const x of pieces) parent.insertBefore(x, r0);
-    for (let i = i0; i <= i1; i++) parent.removeChild(runs[i]);
-    return true;
-  }
-  function applyOps(doc, h, rng, ops, review, notes) {
-    const paras = [h, ...rng.filter(n => n.localName === 'p')], miss = [];
-    for (const o of ops || []) {
-      let done = false;
-      if (o.all) { for (const p of paras) { let n = 0; while (n++ < 20 && !(o.new.includes(o.old)) && replaceIn(doc, p, { ...o, before: '', after: '' }, review, true)) done = true; if (o.new.includes(o.old) && replaceIn(doc, p, { ...o, before: '', after: '' }, review, true)) done = true; } }   // every occurrence
-      else {
-        for (const p of paras) if (replaceIn(doc, p, o, review, false)) { done = true; break; }
-        if (!done && !(o.before || o.after)) for (const p of paras) if (replaceIn(doc, p, o, review, true)) { done = true; break; }
-        if (!done && (o.before || o.after) && String(o.old).trim().split(/\s+/).length >= 3) for (const p of paras) if (replaceIn(doc, p, o, review, true)) { done = true; break; }
-      }
-      if (!done) miss.push(`[문서에서 위치를 찾지 못해 반영하지 못함] ${o.label || ''}: "${String(o.old).slice(0, 60)}"`);
-    }
-    return miss;
-  }
+  // 채택안은 개정 문서 저장 후 word-check.js에서 한 번만 처리한다.
   // cover page "Amended on" history: add amendment dates later than the newest date already on the cover
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const DATE_RE = new RegExp('(' + MONTHS.join('|') + ')\\s+(\\d{1,2})\\s*,\\s*(\\d{4})', 'g');
@@ -203,13 +161,7 @@
       const rng = range(h, nodes);
       if (it.title != null && it.kind !== 'deleted') { const cur = ptext(h).match(HEAD); if (cur && norm(cur[2]) !== norm(it.title) && it.title) setText(doc, h, `§${it.id}. ${it.title}`, review, review ? 1 : 0); }
       if (it.kind === 'deleted') { setText(doc, h, `§${it.id}. ${opts.deletedTitle ? opts.deletedTitle(it.id) : '[Deleted]'}`, review, review ? 1 : 0); const keep = rng.filter(n => n.localName === 'p' && !ptext(n).trim()).pop(); for (const n of rng) if (n !== keep) body.removeChild(n); stats.deleted++; ({ H, nodes } = index()); continue; }
-      if (!it.newLines) {                                       // corrections only: phrase-level, no rebuild
-        const miss = applyOps(doc, h, rng, it.ops, review);
-        const nts = [...(it.notes || []), ...miss];
-        if (review && nts.length) { const last = rng.filter(n => n.localName === 'p' && ptext(n).trim()).pop() || h; last.parentNode.insertBefore(notesPara(last, nts), last.nextSibling); }
-        if (miss.length) stats.missing.push(...miss.map(() => it.id));
-        stats.edited++; ({ H, nodes } = index()); continue;
-      }
+      if (!it.newLines) { stats.edited++; continue; } // title only
       // line-level edit (amendment text)
       const oldK = it.oldLines.map(key), newK = it.newLines.map(key), ops = lcs(oldK, newK);
       const paras = rng.filter(n => n.localName === 'p'), used = new Set();
@@ -226,10 +178,6 @@
         for (const [p, ol, nl] of edits) setText(doc, p, fitLine(ptext(p), hasNum(p), ol, nl), review, review ? 1 : 0);
         stats.edited++;
       } else { rebuild(h, rng, it.newLines, null); stats.rebuilt++; }
-      ({ H, nodes } = index());
-      { const h2 = H[it.id], rng2 = h2 ? range(h2, nodes) : [], miss = h2 ? applyOps(doc, h2, rng2, it.ops, review) : [];
-        const nts = [...(it.notes || []), ...miss];
-        if (h2 && review && nts.length) { const last = rng2.filter(n => n.localName === 'p' && ptext(n).trim()).pop() || h2; last.parentNode.insertBefore(notesPara(last, nts), last.nextSibling); } }
       ({ H, nodes } = index());
     }
     stats.cover = coverDates(doc, body, opts.amendDates, review);

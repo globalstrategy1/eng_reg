@@ -1,0 +1,1795 @@
+{
+ "aoi01-001": {
+  "en": "the Exchange's acronym shall be the KRX.",
+  "fix": "…and the Exchange shall be abbreviated as \"KRX.\"",
+  "art": "제1조",
+  "changes": [
+   {
+    "p": 194,
+    "source": "The name of this Corporation shall be the Korea Exchange, Inc. (hereinafter referred to as \"the Exchange\") and the Exchange’s acronym shall be the KRX. (Amended on January 14, 2009)",
+    "old": "and the Exchange’s acronym shall be the KRX.",
+    "new": "and the Exchange shall be abbreviated as \"KRX.\""
+   }
+  ]
+ },
+ "aoi01-002": {
+  "en": "The Exchange shall endeavor to operate and manage each of the following business:",
+  "fix": "The purpose of the Exchange shall be to engage in each of the following businesses:",
+  "art": "제2조 각 호 외의 부분",
+  "changes": [
+   {
+    "p": 198,
+    "source": "The Exchange shall endeavor to operate and manage each of the following business: (Amended on January 14, 2009, April 15, 2009; March 29, 2012; October 2, 2013; March 5,",
+    "old": "Exchange shall endeavor to operate and manage each of the following business:",
+    "new": "purpose of the Exchange shall be to engage in each of the following businesses:"
+   }
+  ]
+ },
+ "aoi01-003": {
+  "en": "11. 10-2. Business related to the development, calculation and sales of indices; 12. Business related to the development and operation of computer systems…; … 17. Any other business incidental to the business stipulated in subparagraphs 1 through 15.",
+  "fix": "자동 번호를 풀고 국문과 같이 10-2, 11, 12, 13, 14, 15, 16으로 고정",
+  "art": "제2조 호 번호(제10호의2~제16호)",
+  "changes": [
+   {
+    "p": 227,
+    "source": "10-2. Business related to the development, calculation and sales of indices;",
+    "number": ""
+   },
+   {
+    "p": 228,
+    "source": "Business related to the development and operation of computer systems in connection with the operation of the Markets;",
+    "number": "11. "
+   },
+   {
+    "p": 230,
+    "source": "Business related to the leasing of real estates and computer facilities;",
+    "number": "12. "
+   },
+   {
+    "p": 232,
+    "source": "Business related to the entering into cooperation, linkage and alliance with the foreign exchanges (including their holding company: the same hereinafter) and foreign organizations dealing with the securities and derivatives;",
+    "number": "13. "
+   },
+   {
+    "p": 234,
+    "source": "Business related to the system export and provision of advisory service to foreign exchanges and organizations dealing with securities and derivative products;",
+    "number": "14. "
+   },
+   {
+    "p": 246,
+    "source": "In addition to the business noted in subparagraphs 1 through 14-6, the business delegated pursuant to the laws and regulations; and",
+    "number": "15. "
+   },
+   {
+    "p": 248,
+    "source": "Any other business incidental to the business stipulated in subparagraphs 1 through 15.",
+    "number": "16. "
+   }
+  ]
+ },
+ "aoi01-004": {
+  "en": "Business related to the verification, clearing and settlement of derivatives traded in OTC markets",
+  "fix": "Business related to the confirmation, clearing and settlement of OTC derivatives transactions",
+  "art": "제2조제3호의2",
+  "changes": [
+   {
+    "p": 207,
+    "source": "3-2. Business related to the verification, clearing and settlement of derivatives traded in OTC markets (hereinafter referred to as “the OTC derivatives”);",
+    "old": "verification, clearing and settlement of derivatives traded in OTC markets",
+    "new": "confirmation, clearing and settlement of OTC derivatives transactions"
+   }
+  ]
+ },
+ "aoi01-005": {
+  "en": "Business related to market surveillance, investigation into abnormal trading and supervision of members",
+  "fix": "Business related to market surveillance, investigation into abnormal trading and inspection of members",
+  "art": "제2조제7호",
+  "changes": [
+   {
+    "p": 217,
+    "source": "Business related to market surveillance, investigation into abnormal trading and supervision of members;",
+    "old": "Business related to market surveillance, investigation into abnormal trading and supervision of members",
+    "new": "Business related to market surveillance, investigation into abnormal trading and inspection of members"
+   }
+  ]
+ },
+ "aoi01-006": {
+  "en": "Businesses related to the one-sided auction of securities",
+  "fix": "Business related to the auction of securities",
+  "art": "제2조제8호",
+  "changes": [
+   {
+    "p": 219,
+    "source": "Businesses related to the one-sided auction of securities;",
+    "old": "Businesses related to the one-sided",
+    "new": "Business related to the"
+   }
+  ]
+ },
+ "aoi01-007": {
+  "en": "the mediation of disputes arising from the trading in the KOSPI Market, KOSDAQ Market, KONEX Market and Derivatives Market",
+  "fix": "the voluntary mediation of disputes arising from trading in the KOSPI Market, KOSDAQ Market, KONEX Market, Derivatives Market, etc.",
+  "art": "제2조제9호",
+  "changes": [
+   {
+    "p": 221,
+    "source": "Business related to the mediation of disputes arising from the trading in the KOSPI Market, KOSDAQ Market, KONEX Market and Derivatives Market (only in the case where there is a request from the concerned parties);",
+    "old": "mediation of disputes arising from the trading in the KOSPI Market, KOSDAQ Market, KONEX Market and Derivatives Market",
+    "new": "voluntary mediation of disputes arising from trading in the KOSPI Market, KOSDAQ Market, KONEX Market, Derivatives Market, etc."
+   }
+  ]
+ },
+ "aoi01-008": {
+  "en": "the dissemination and vending of data and information generated in the Markets",
+  "fix": "the provision and sale of market information",
+  "art": "제2조제10호",
+  "changes": [
+   {
+    "p": 224,
+    "source": "Business related to the dissemination and vending of data and information generated in the Markets; ",
+    "old": "dissemination and vending of data and information generated in the Markets",
+    "new": "provision and sale of market information"
+   }
+  ]
+ },
+ "aoi01-009": {
+  "en": "Business related to the introduction and operation of spot electronic trading of petroleum",
+  "fix": "Business related to the introduction and operation of electronic spot trading of petroleum products",
+  "art": "제2조제14호의2",
+  "changes": [
+   {
+    "p": 236,
+    "source": "14-2. Business related to the introduction and operation of spot electronic trading of petroleum;",
+    "old": "spot electronic trading of petroleum",
+    "new": "electronic spot trading of petroleum products"
+   }
+  ]
+ },
+ "aoi01-010": {
+  "en": "the emissions trading market",
+  "fix": "the greenhouse gas emissions trading market",
+  "art": "제2조제14호의4",
+  "changes": [
+   {
+    "p": 240,
+    "source": "14-4. Business related to the establishment and operation of the emissions trading market;",
+    "old": "the emissions",
+    "new": "the greenhouse gas emissions"
+   }
+  ]
+ },
+ "aoi01-011": {
+  "en": "the person, etc. who have issued securities through the brokerage of online small investments",
+  "fix": "persons, etc. who have issued securities through online small-sum investment brokerage",
+  "art": "제2조제14호의5",
+  "changes": [
+   {
+    "p": 242,
+    "source": "14-5. Business related to the provision of order information and the operation of information and communications networks in relation to the OTC transaction of stocks of the person, etc. who have issued securities through the brokerage of online small investments (hereinafter referred to as “the crowdfunding company”).",
+    "old": "the person, etc. who have issued securities through the brokerage of online small investments",
+    "new": "persons, etc. who have issued securities through online small-sum investment brokerage"
+   }
+  ]
+ },
+ "aoi01-013": {
+  "en": "The Management Strategy Division, the Derivatives Market Division, the Clearing and Settlement Division, Future Strategy Division",
+  "fix": "(거래소 공식 영문 조직명 확인 후 문서 전체 통일)",
+  "art": "제3조제3항",
+  "changes": [
+   {
+    "p": 262,
+    "source": "The Management Strategy Division, the Derivatives Market Division, the Clearing and Settlement Division, Future Strategy Division and the organizations in which the Exchange has made investments or contributions in connection with the Derivatives Market shall be located in Busan Metropolitan City. (Amended on January 14, 2009; April 14, 2021; September 5, 2024)",
+    "manual": true,
+    "old": "The Management Strategy Division, the Derivatives Market Division, the Clearing and Settlement Division, Future Strategy Division",
+    "new": null
+   }
+  ]
+ },
+ "aoi01-015": {
+  "en": "the Pusan Ilbo published in Busan Metropolitan City",
+  "fix": "the Busan Ilbo published in Busan Metropolitan City",
+  "art": "제5조",
+  "changes": [
+   {
+    "p": 270,
+    "source": "The Exchange shall make its official announcement through its website (http://www.krx.co.kr). However, in case where the official announcement on the Exchange website is not possible due to system failure or other inevitable situation, the official information shall be posted on the Pusan Ilbo published in Busan Metropolitan City and Seoul Shinmun published in Seoul Metropolitan City, respectively.",
+    "old": "Pusan",
+    "new": "Busan"
+   }
+  ]
+ },
+ "aoi01-016": {
+  "en": "§7. Price per Share / The price of the stocks issued by the Exchange shall be KRW 5,000 per share.",
+  "fix": "§7. Par Value per Share / The par value of each share issued by the Exchange shall be KRW 5,000.",
+  "art": "제7조",
+  "changes": [
+   {
+    "p": 283,
+    "source": "§7. Price per Share",
+    "old": "§7. Price per Share",
+    "new": "§7. Par Value per Share"
+   },
+   {
+    "p": 51,
+    "source": "§7. Price per Share\t3",
+    "old": "§7. Price per Share",
+    "new": "§7. Par Value per Share"
+   },
+   {
+    "p": 285,
+    "source": "The price of the stocks issued by the Exchange shall be KRW 5,000 per share.",
+    "old": "The price of the stocks issued by the Exchange shall be KRW 5,000 per share.",
+    "new": "The par value of each share issued by the Exchange shall be KRW 5,000."
+   }
+  ]
+ },
+ "aoi01-017": {
+  "en": "§8. Total Number of Stocks to be Issued at the time of Inauguration",
+  "fix": "§8. Total Number of Shares to be Issued upon Incorporation",
+  "art": "제8조",
+  "changes": [
+   {
+    "p": 287,
+    "source": "§8. Total Number of Stocks to be Issued at the time of Inauguration",
+    "old": "§8. Total Number of Stocks to be Issued at the time of Inauguration",
+    "new": "§8. Total Number of Shares to be Issued upon Incorporation"
+   },
+   {
+    "p": 52,
+    "source": "§8. Total Number of Stocks to be Issued at the time of Inauguration\t4",
+    "old": "§8. Total Number of Stocks to be Issued at the time of Inauguration",
+    "new": "§8. Total Number of Shares to be Issued upon Incorporation"
+   }
+  ]
+ },
+ "aoi01-018": {
+  "en": "The Board shall determine the preferred dividend rate, which is higher than an annual rate of 10/100 on the basis of the face value",
+  "fix": "…the preferred dividend rate, which shall be not less than 10 percent per annum of the par value…",
+  "art": "제9조의2제2항",
+  "changes": [
+   {
+    "p": 303,
+    "source": "The Board shall determine the preferred dividend rate, which is higher than an annual rate of 10/100 on the basis of the face value, at the time of issuing the preferred stocks.",
+    "old": "the preferred dividend rate, which is higher than an annual rate of 10/100 on the basis of the face value",
+    "new": "the preferred dividend rate, which shall be not less than 10 percent per annum of the par value"
+   }
+  ]
+ },
+ "aoi01-020": {
+  "en": "preferred stocks for the prepared stocks with the same condition",
+  "fix": "preferred shares on the same terms for preferred shares",
+  "art": "제9조의2제6항",
+  "changes": [
+   {
+    "p": 312,
+    "source": "In cases where the Exchange makes a capital increase with and without consideration or pays stock dividends, it shall, in principle, issue common stocks for the common stocks and preferred stocks for the prepared stocks with the same condition at the respective shareholding rate. However, when it is deemed necessary, the Exchange may issue only one class of stock, and in this case, all shareholders have the right to the allotment or dividend for the stocks to be issued.",
+    "old": "stocks for the prepared stocks with the same condition",
+    "new": "shares on the same terms for preferred shares"
+   }
+  ]
+ },
+ "aoi01-022": {
+  "en": "In cases where the subscription rights is surrendered or denied",
+  "fix": "Where a shareholder waives or forfeits the preemptive rights",
+  "art": "제9조의3제3항",
+  "changes": [
+   {
+    "p": 339,
+    "source": "In cases where the subscription rights is surrendered or denied or the fractional shares are resulted in the course of allotting new stocks, such cases shall be handled according to the decisions of the Board.",
+    "old": "In cases where the subscription rights is surrendered or denied",
+    "new": "Where a shareholder waives or forfeits the preemptive rights"
+   }
+  ]
+ },
+ "aoi01-023": {
+  "en": "within the quantity that is less than 20/100 … less than 15/100 … less than 10/100 … the amount of which is less than KRW 150 billion",
+  "fix": "not exceeding 20/100 (15/100, 10/100) of the total number of issued shares / not exceeding KRW 150 billion in aggregate face value",
+  "art": "제9조의4제1항, 제9조의5제1항, 제9조의6제1항 단서, 제10조의2제1항",
+  "changes": [
+   {
+    "p": 345,
+    "source": "Pursuant to [§165-6] of the Act, within the quantity that is less than 20/100 of total number of stocks issued, the Exchange may issue the new stocks through the capital increase by public offering upon the decision of the Board. (Amended on January 14, 2009)",
+    "old": "within the quantity that is less than 20/100 of total number of stocks issued",
+    "new": "not exceeding 20/100 of the total number of issued shares"
+   },
+   {
+    "p": 353,
+    "source": "The Exchange may grant the stock options pursuant to Article 542-3(3) of the Commercial Act, within the quantity that is less than 15/100 of total number of stocks issued, to its officers and employees by way of the special resolution of general shareholders’ meeting. However, the stock option, which is within the number of stocks prescribed in Article 542-3(3) of the Commercial Act and Article 30(4) of the Enforcement Decree of the same Act, may be granted by way of the Board’s resolution. (Amended on January 14, 2009; May 2, 2019)",
+    "old": "within the quantity that is less than 15/100 of total number of stocks issued",
+    "new": "not exceeding 15/100 of the total number of issued shares"
+   },
+   {
+    "p": 388,
+    "source": "The Exchange may grant the employee stock options pursuant to [§39] of the Framework Act on Labor Welfare, within the quantity that does not exceed 20/100 of total number of stocks issued, to the members of the employee stock ownership association in accordance with the decision of the general shareholders’ meeting. However, the employee stock options of which the quantity is less than 10/100 of total number of stocks issued may be granted through the Board’s decision. (Amended on February 21, 2018)",
+    "old": "of which the quantity is less than 10/100 of total number of stocks issued",
+    "new": "not exceeding 10/100 of the total number of issued shares"
+   },
+   {
+    "p": 451,
+    "source": "In any of the following cases, the Exchange may issue convertible bonds, the amount of which is less than KRW 150 billion in total amount of face value, to the non-shareholders in accordance by the resolution of the board of directors. (Amended on January 14, 2009; Amended on May 2, 2019)",
+    "old": "the amount of which is less than KRW 150 billion in total amount of face value",
+    "new": "not exceeding KRW 150 billion in aggregate face value"
+   }
+  ]
+ },
+ "aoi01-024": {
+  "en": "the issuing price shall be higher than the price stipulated in [§165-6(2)] of the Act",
+  "fix": "the issue price of new shares shall be not lower than the price prescribed in [§165-6(2)] of the Act",
+  "art": "제9조의4제2항",
+  "changes": [
+   {
+    "p": 347,
+    "source": "When issuing new stocks pursuant to paragraph (1), the class, quantity and issuing price of stocks to be issued shall be determined by the decision of Board. However, in this case, the issuing price shall be higher than the price stipulated in [§165-6(2)] of the Act. (Amended on January 14, 2009)",
+    "old": "issuing price shall be higher than the price stipulated",
+    "new": "issue price of new shares shall be not lower than the price prescribed"
+   }
+  ]
+ },
+ "aoi01-025": {
+  "en": "the stock options pursuant to Article 542-3(3) of the Commercial Act",
+  "fix": "stock options pursuant to [§542-3] of the Commercial Act",
+  "art": "제9조의5제1항",
+  "changes": [
+   {
+    "p": 353,
+    "source": "The Exchange may grant the stock options pursuant to Article 542-3(3) of the Commercial Act, within the quantity that is less than 15/100 of total number of stocks issued, to its officers and employees by way of the special resolution of general shareholders’ meeting. However, the stock option, which is within the number of stocks prescribed in Article 542-3(3) of the Commercial Act and Article 30(4) of the Enforcement Decree of the same Act, may be granted by way of the Board’s resolution. (Amended on January 14, 2009; May 2, 2019)",
+    "old": "the stock options pursuant to Article 542-3(3)",
+    "new": "stock options pursuant to [§542-3]"
+   }
+  ]
+ },
+ "aoi01-026": {
+  "en": "any person who falls under the related persons as a result of becoming an officer of the Exchange shall be excused",
+  "fix": "…shall be excluded",
+  "art": "제9조의5제2항제1호·제2호",
+  "changes": [
+   {
+    "p": 357,
+    "source": "1. The largest shareholder (referring to the largest shareholder prescribed in item (a) under subparagraph 6 of [§2] of the Act on Corporate Governance of Financial Companies. In such cases, the “financial company” shall be construed as the “Exchange”) and the related persons thereof (referring to the related persons prescribed in item (a) under subparagraph 6 of [§2] of the Act on Corporate Governance of Financial Companies; the same hereinafter). However, any person who falls under the related persons as a result of becoming an officer of the Exchange shall be excused;",
+    "old": "shall be excused",
+    "new": "shall be excluded"
+   },
+   {
+    "p": 359,
+    "source": "2. A major shareholder (referring to the major shareholder prescribed in item (b) under subparagraph 6 of [§2] of the Act on Corporate Governance of Financial Companies. In such cases, the “financial company” shall be construed as the “Exchange”; the same hereinafter in this Article) and the related persons thereof. However, any person who falls under the related persons as a result of becoming an officer of the Exchange shall be excused; and",
+    "old": "shall be excused",
+    "new": "shall be excluded"
+   }
+  ]
+ },
+ "aoi01-027": {
+  "en": "excluding retirement or resignation due to old age",
+  "fix": "excluding retirement upon reaching the mandatory retirement age",
+  "art": "제9조의5제6항",
+  "changes": [
+   {
+    "p": 369,
+    "source": "Any person granted a stock option shall hold the office or work for at least two (2) years from the date of resolution noted in paragraph (1) before exercising the stock option. However, in cases where a person granted a stock option dies within two (2) years from the resolution date mentioned in paragraph (1), or retires or resigns from the office due to an event not attributable to the person (excluding retirement or resignation due to old age), such person may exercise his/her stock option during the relevant exercise period. (Amended on February 21, 2018)",
+    "old": "or resignation due to old",
+    "new": "upon reaching the mandatory retirement"
+   }
+  ]
+ },
+ "aoi01-028": {
+  "en": "upon resolution of the board of directors … / 4. … the reasons for retraction",
+  "fix": "upon resolution of the Board … / 4. … grounds for revocation",
+  "art": "제9조의5제8항",
+  "changes": [
+   {
+    "p": 373,
+    "source": "The Exchange may revoke the grant of stock options upon resolution of the board of directors in any of the following cases: (Amended on May 2, 2019)",
+    "old": "upon resolution of the board of directors",
+    "new": "upon resolution of the Board"
+   },
+   {
+    "p": 381,
+    "source": "Additionally, in cases where the reasons for retraction, which are specified in the agreement for granting the stock options, have occurred.",
+    "old": "the reasons for retraction",
+    "new": "grounds for revocation"
+   }
+  ]
+ },
+ "aoi01-029": {
+  "en": "has caused a serious damage to the Exchange on intention or by mistake",
+  "fix": "has caused serious damage to the Exchange intentionally or negligently",
+  "art": "제9조의5제8항제2호, 제9조의6제5항제1호",
+  "changes": [
+   {
+    "p": 377,
+    "source": "Case where the officer or employee who was granted a stock option has caused a serious damage to the Exchange on intention or by mistake;",
+    "old": "a serious damage to the Exchange on intention or by mistake",
+    "new": "serious damage to the Exchange intentionally or negligently"
+   },
+   {
+    "p": 398,
+    "source": "The member of the  employee stock ownership association, who has received the employee stock options, has caused a serious damage to the Exchange on intention or by mistake;",
+    "old": "a serious damage to the Exchange on intention or by mistake",
+    "new": "serious damage to the Exchange intentionally or negligently"
+   }
+  ]
+ },
+ "aoi01-030": {
+  "en": "The Exchange may not grant the employee stock options to …",
+  "fix": "The Exchange may decide not to grant employee stock options to …",
+  "art": "제9조의6제6항",
+  "changes": [
+   {
+    "p": 404,
+    "source": "The Exchange may not grant the employee stock options to the member of employee stock ownership association who have less than one (1) year of continuous service.",
+    "old": "not grant the",
+    "new": "decide not to grant"
+   }
+  ]
+ },
+ "aoi01-031": {
+  "en": "§9-7. Record Date for Dividend Payment of New Stocks / …preceding the business year which includes the issuing date of new stocks belongs.",
+  "fix": "§9-7. Dividend Accrual Date for New Shares / …at the end of the business year immediately preceding the business year in which the new shares are issued.",
+  "art": "제9조의7",
+  "changes": [
+   {
+    "p": 408,
+    "source": "§9-7. Record Date for Dividend Payment of New Stocks",
+    "old": "§9-7. Record Date for Dividend Payment of New Stocks",
+    "new": "§9-7. Dividend Accrual Date for New Shares"
+   },
+   {
+    "p": 59,
+    "source": "§9-7. Record Date for Dividend Payment of New Stocks\t9",
+    "old": "§9-7. Record Date for Dividend Payment of New Stocks",
+    "new": "§9-7. Dividend Accrual Date for New Shares"
+   },
+   {
+    "p": 410,
+    "source": "When the Exchange issues the new stocks as a result of capital increase with/without consideration or stock dividend, with regard to the dividends allotment, it shall be deemed that the new stocks have been issued at the end of the business year preceding the business year which includes the issuing date of new stocks belongs.",
+    "old": "at the end of the business year preceding the business year which includes the issuing date of new stocks belongs.",
+    "new": "at the end of the business year immediately preceding the business year in which the new shares are issued."
+   }
+  ]
+ },
+ "aoi01-032": {
+  "en": "the stock transfer, registration or cancellation of right of pledge, indication or cancellation of trust assets, receipt of report, etc.",
+  "fix": "…indication or cancellation of trust assets, issuance of share certificates, receipt of reports, and other matters relating to shares",
+  "art": "제9조의8제3항",
+  "changes": [
+   {
+    "p": 420,
+    "source": "When it retains a transfer agent pursuant to paragraph (1), the Exchange shall keep the shareholder register or a copy of shareholder register in the office of the transfer agent, and shall let the transfer agent to handle the administrative matters about the stocks, such as the stock transfer, registration or cancellation of right of pledge, indication or cancellation of trust assets, receipt of report, etc. (Amended on February 21, 2018)",
+    "old": "indication or cancellation of trust assets, receipt of report, etc.",
+    "new": "indication or cancellation of trust assets, issuance of share certificates, receipt of reports, and other matters relating to shares."
+   }
+  ]
+ },
+ "aoi01-033": {
+  "en": "…appoint an agent based in Korea, and report them to the transfer agent.",
+  "fix": "…appoint an agent in Korea, and report them to the Exchange (or to the transfer agent, if one is retained).",
+  "art": "제9조의9제2항",
+  "changes": [
+   {
+    "p": 430,
+    "source": "The shareholders and registered pledgees who reside abroad shall establish the mailing address in Korea and appoint an agent based in Korea, and report them to the transfer agent.",
+    "old": "based in Korea, and report them to the transfer agent.",
+    "new": "in Korea, and report them to the Exchange (or to the transfer agent, if one is retained)."
+   }
+  ]
+ },
+ "aoi01-034": {
+  "en": "shareholders who are entitle to exercise … / by two (2) weeks before the date",
+  "fix": "shareholders who are entitled to exercise … / at least two (2) weeks before the date",
+  "art": "제10조제2항·제3항",
+  "changes": [
+   {
+    "p": 440,
+    "source": "The Exchange shall regard those shareholders who are recorded in the register of shareholders as of the December 31st of each year as the shareholders who are entitle to exercise the shareholders’ rights at the general shareholders’ meeting for the accounting period.",
+    "old": "entitle to exercise",
+    "new": "entitled to exercise"
+   },
+   {
+    "p": 442,
+    "source": "In cases where an extraordinary shareholders’ meeting is called or it is deemed necessary, the Exchange may close down the register of shareholders, suspending the change of records about shareholders’ rights, for a specified period up to one (1) month upon the resolution of the Board or regard those shareholders who are recorded in the register of shareholders as of the date determined by the resolution of Board as the shareholders who are entitle to exercise the shareholders rights, and when the Board deems it necessary, the Exchange may close down the register of shareholders and set the record date at the same time. In this case, the Exchange shall make such fact public by two (2) weeks before the date of such closing or record date.",
+    "old": "entitle to exercise",
+    "new": "entitled to exercise"
+   },
+   {
+    "p": 442,
+    "source": "In cases where an extraordinary shareholders’ meeting is called or it is deemed necessary, the Exchange may close down the register of shareholders, suspending the change of records about shareholders’ rights, for a specified period up to one (1) month upon the resolution of the Board or regard those shareholders who are recorded in the register of shareholders as of the date determined by the resolution of Board as the shareholders who are entitle to exercise the shareholders rights, and when the Board deems it necessary, the Exchange may close down the register of shareholders and set the record date at the same time. In this case, the Exchange shall make such fact public by two (2) weeks before the date of such closing or record date.",
+    "old": "by two (2) weeks before the date",
+    "new": "at least two (2) weeks before the date"
+   }
+  ]
+ },
+ "aoi01-035": {
+  "en": "to the distribution of dividends to the new stocks issued as a result of the conversion",
+  "fix": "…to the distribution of dividends on new shares issued upon conversion and to the payment of interest on the convertible bonds",
+  "art": "제10조의2제5항",
+  "changes": [
+   {
+    "p": 469,
+    "source": "The provisions of [§9-7] shall be applied mutatis mutandis to the distribution of dividends to the new stocks issued as a result of the conversion.",
+    "old": "to the new stocks issued as a result of the conversion",
+    "new": "on new shares issued upon conversion and to the payment of interest on the convertible bonds"
+   }
+  ]
+ },
+ "aoi01-036": {
+  "en": "There shall be the general shareholders' meeting and extraordinary shareholders' meeting",
+  "fix": "General meetings of shareholders shall consist of annual general meetings and extraordinary general meetings",
+  "art": "제11조제1항",
+  "changes": [
+   {
+    "p": 506,
+    "source": "There shall be the general shareholders’ meeting and extraordinary shareholders’ meeting, and the general shareholders’ meeting shall be convened within three (3) months after the end of each business year and the extraordinary shareholders’ meeting shall be convened as the needs arise.",
+    "old": "There shall be the general shareholders’ meeting and extraordinary shareholders’ meeting",
+    "new": "General meetings of shareholders shall consist of annual general meetings and extraordinary general meetings"
+   }
+  ]
+ },
+ "aoi01-037": {
+  "en": "the shareholders who hold less than 1/100 of total number of shares issued",
+  "fix": "shareholders holding not more than 1/100 of the total number of issued voting shares",
+  "art": "제11조제4항",
+  "changes": [
+   {
+    "p": 512,
+    "source": "Notwithstanding paragraph (3), the meeting notification to the shareholders who hold less than 1/100 of total number of shares issued may be substituted by making an announcement of intention of convening the general shareholders’ meeting and the detailed objectives thereof at least two (2) times in each of the Pusan Ilbo published in Busan and the Seoul Shinmun published in Seoul by two (2) weeks before the meeting date. [April 10, 2007]",
+    "old": "the shareholders who hold less than 1/100 of total number of shares issued",
+    "new": "shareholders holding not more than 1/100 of the total number of issued voting shares"
+   }
+  ]
+ },
+ "aoi01-038": {
+  "en": "the deputy designated pursuant to [§23(1)p]",
+  "fix": "the person acting for the Chairman pursuant to the proviso to [§23(1)]",
+  "art": "제13조제2항",
+  "changes": [
+   {
+    "p": 523,
+    "source": "In case where the Chairman is absent, the deputy designated pursuant to [§23(1)p] shall act as the chairperson. [April 10, 2007]",
+    "old": "the deputy designated pursuant to [§23(1)p]",
+    "new": "the person acting for the Chairman pursuant to the proviso to [§23(1)]"
+   }
+  ]
+ },
+ "aoi01-039": {
+  "en": "by a majority of the votes cast by the voting members present at the meeting",
+  "fix": "by a majority of the voting rights of the shareholders present, which shall represent at least one-fourth of the total number of issued shares",
+  "art": "제15조",
+  "changes": [
+   {
+    "p": 537,
+    "source": "A resolution at the shareholders’ meeting shall, except otherwise specified pursuant to the laws or this Articles of Incorporation, be adopted by a majority of the votes cast by the voting members present at the meeting, which must represent at least ¼ of the total number of stocks issued.",
+    "old": "by a majority of the votes cast by the voting members present at the meeting, which must represent at least ¼ of the total number of stocks issued.",
+    "new": "by a majority of the voting rights of the shareholders present, which shall represent at least one-fourth of the total number of issued shares."
+   }
+  ]
+ },
+ "aoi01-040": {
+  "en": "may let his/her proxy to exercise the voting rights / the written letter proving the power of attorney",
+  "fix": "may exercise voting rights by proxy / a power of attorney",
+  "art": "제16조의2",
+  "changes": [
+   {
+    "p": 549,
+    "source": "The shareholders may let his/her proxy to exercise the voting rights.",
+    "old": "may let his/her proxy to exercise the voting rights",
+    "new": "may exercise voting rights by proxy"
+   },
+   {
+    "p": 551,
+    "source": "The proxy noted in paragraph (1) shall be limited to the shareholders of the Exchange and shall submit the written letter proving the power of attorney before the opening of the general meeting of shareholders. However, shareholders who are corporations may appoint their officers or employees as the proxy. (Amended on February 21, 2018)",
+    "old": "the written letter proving the power of attorney",
+    "new": "a power of attorney"
+   }
+  ]
+ },
+ "aoi01-041": {
+  "en": "sealed or signed by the chairperson and directors presented at the meeting, shall be furnished in the head office and branch offices",
+  "fix": "…signed or sealed by the chairperson and the directors present, and kept at the head office and branch offices",
+  "art": "제16조의3",
+  "changes": [
+   {
+    "p": 557,
+    "source": "With regard to the deliberations at the general shareholders’ meetings, the minutes, which records the main points of discussions and outcomes thereafter and is sealed or signed by the chairperson and directors presented at the meeting, shall be furnished in the head office and branch offices of the Exchange. [April 10, 2007]",
+    "old": "which records the main points of discussions and outcomes thereafter and is sealed or signed by the chairperson and directors presented at the meeting, shall be furnished in the head office and branch offices",
+    "new": "which record the main points of discussions and their outcomes, shall be signed or sealed by the chairperson and the directors present, and kept at the head office and branch offices"
+   }
+  ]
+ },
+ "aoi01-042": {
+  "en": "One (1) Chairman and Chief Executive Officer;",
+  "fix": "One (1) Chairman;",
+  "art": "제17조제1항제1호",
+  "changes": [
+   {
+    "p": 567,
+    "source": "One (1) Chairman and Chief Executive Officer;",
+    "old": "Chairman and Chief Executive Officer;",
+    "new": "Chairman;"
+   }
+  ]
+ },
+ "aoi01-043": {
+  "en": "One (1) Chairperson of the Market Oversight Committee;",
+  "fix": "One (1) Chairperson of the Market Oversight Commission;",
+  "art": "제17조제1항제3호",
+  "changes": [
+   {
+    "p": 571,
+    "source": "One (1) Chairperson of the Market Oversight Committee;",
+    "old": "One (1) Chairperson of the Market Oversight Committee;",
+    "new": "One (1) Chairperson of the Market Oversight Commission;"
+   }
+  ]
+ },
+ "aoi01-044": {
+  "en": "three (3) directors representing the investment dealing companies or investment brokerage companies",
+  "fix": "three (3) chief executive officers of investment traders or investment brokers",
+  "art": "제17조제2항",
+  "changes": [
+   {
+    "p": 579,
+    "source": "The outside directors shall be five (5) public directors who represent public interests, and three (3) directors representing the investment dealing companies or investment brokerage companies. (Amended on January 14, 2009)",
+    "old": "directors representing the investment dealing companies or investment brokerage companies",
+    "new": "chief executive officers of investment traders or investment brokers"
+   }
+  ]
+ },
+ "aoi01-045": {
+  "en": "shall be established by the regulations of the board or directors",
+  "fix": "shall be prescribed by the Board regulations",
+  "art": "제17조제3항",
+  "changes": [
+   {
+    "p": 582,
+    "source": "The Exchange shall have one (1) senior non-standing director, who is elected among and by the outside directors. In such cases, the qualifications and authority of the senior non- standing director shall be established by the regulations of the board or directors. [April 15, 2009] (Amended on February 21, 2018)",
+    "old": "established by the regulations of the board or directors",
+    "new": "prescribed by the Board regulations"
+   }
+  ]
+ },
+ "aoi01-046": {
+  "en": "has over ten (10) years of working experiences",
+  "fix": "has at least ten (10) years of work experience",
+  "art": "제18조제2항제1호~제3호",
+  "changes": [
+   {
+    "p": 590,
+    "source": "Any person who is able to make a fair-minded decision for the public interest and investor protection in view of the knowledge and experiences in finance, securities and derivative products and has over ten (10) years of working experiences in the related fields;",
+    "old": "over ten (10) years of working experiences",
+    "new": "at least ten (10) years of work experience"
+   },
+   {
+    "p": 592,
+    "source": "Any person who holds a doctorate or higher degree in the field of law, economy, management or the fields related to securities and derivative products and has over ten",
+    "old": "over ten",
+    "new": "at least ten"
+   },
+   {
+    "p": 593,
+    "source": "(10) years of working experiences in a university or certified research institution; or",
+    "old": "working experiences",
+    "new": "work experience"
+   },
+   {
+    "p": 595,
+    "source": "Certified lawyers or accountants who have over ten (10) years of working experiences in the legal or accounting field in a government office, law office or accounting company.",
+    "old": "over ten (10) years of working experiences",
+    "new": "at least ten (10) years of work experience"
+   }
+  ]
+ },
+ "aoi01-047": {
+  "en": "law, economy, management",
+  "fix": "law, economics, business administration",
+  "art": "제18조제2항제2호",
+  "changes": [
+   {
+    "p": 592,
+    "source": "Any person who holds a doctorate or higher degree in the field of law, economy, management or the fields related to securities and derivative products and has over ten",
+    "old": "economy, management",
+    "new": "economics, business administration"
+   }
+  ]
+ },
+ "aoi01-048": {
+  "en": "in a government office, law office or accounting company",
+  "fix": "in a government agency, law firm, accounting firm or similar organization",
+  "art": "제18조제2항제3호",
+  "changes": [
+   {
+    "p": 595,
+    "source": "Certified lawyers or accountants who have over ten (10) years of working experiences in the legal or accounting field in a government office, law office or accounting company.",
+    "old": "office, law office or accounting company",
+    "new": "agency, law firm, accounting firm or similar organization"
+   }
+  ]
+ },
+ "aoi01-049": {
+  "en": "the Officer Candidate Nomination Committee pursuant to [§385(1)] of the ACT",
+  "fix": "the Director Candidate Nomination Committee pursuant to [§385(1)] of the Act",
+  "art": "제19조제1항",
+  "changes": [
+   {
+    "p": 605,
+    "source": "respectively at the general shareholders’ meeting upon the recommendation made by the Officer Candidate Nomination Committee pursuant to [§385(1)] of the ACT (hereinafter referred to as “candidate nomination committee”). (Amended on May 15, 2015)",
+    "old": "Officer Candidate Nomination Committee pursuant to [§385(1)] of the ACT",
+    "new": "Director Candidate Nomination Committee pursuant to [§385(1)] of the Act"
+   }
+  ]
+ },
+ "aoi01-050": {
+  "en": "the accumulative voting system stipulated in [§382-2] of the Commercial Act",
+  "fix": "cumulative voting under [§382-2] of the Commercial Act",
+  "art": "제19조제7항",
+  "changes": [
+   {
+    "p": 617,
+    "source": "When electing and appointing two (2) or more directors, the accumulative voting system stipulated in [§382-2] of the Commercial Act shall not be applied.",
+    "old": "the accumulative voting system stipulated in",
+    "new": "cumulative voting under"
+   }
+  ]
+ },
+ "aoi01-051": {
+  "en": "The Candidate Nomination Committee is composed of following members",
+  "fix": "The Candidate Nomination Committee shall consist of the following members",
+  "art": "제20조제1항",
+  "changes": [
+   {
+    "p": 623,
+    "source": "The Candidate Nomination Committee is composed of following members appointed by the Chairman: (Amended on May 15, 2015)",
+    "old": "is composed of",
+    "new": "shall consist of the"
+   }
+  ]
+ },
+ "aoi01-053": {
+  "en": "may be extended for a period of one (1) year each time",
+  "fix": "may be reappointed for successive terms of one (1) year",
+  "art": "제21조제1항",
+  "changes": [
+   {
+    "p": 639,
+    "source": "(1) The term of the officers shall be three (3) years and may be extended for a period of one",
+    "remove": true
+   },
+   {
+    "p": 640,
+    "source": "year each time. (Amended on May 15, 2015)",
+    "old": "year each time. (Amended on May 15, 2015)",
+    "new": "The term of the officers shall be three (3) years and may be reappointed for successive terms of one (1) year. (Amended on May 15, 2015)"
+   }
+  ]
+ },
+ "aoi01-054": {
+  "en": "(Amended on April 15, 2009)",
+  "fix": "(Amended on May 15, 2015)",
+  "art": "제21조제3항",
+  "changes": [
+   {
+    "p": 644,
+    "source": "The officers whose term has been expired shall continue to perform their duties until his/her successor has been appointed. (Amended on April 15, 2009)",
+    "old": "April 15, 2009)",
+    "new": "May 15, 2015)"
+   }
+  ]
+ },
+ "aoi01-055": {
+  "en": "commits a serious violation of obligations stipulated in the statues or the articles of incorporation",
+  "fix": "commits a serious violation of obligations under statutes or these Articles of Incorporation",
+  "art": "제21조의2",
+  "changes": [
+   {
+    "p": 650,
+    "source": "The KOSDAQ Market Committee may recommend the dismissal of the President of the KOSDAQ Market Division to the general meeting of shareholders if he/she is significantly unfit to perform his/her duties or commits a serious violation of obligations stipulated in the statues or the articles of incorporation. [February 21, 2018]",
+    "old": "stipulated in the statues or the articles of incorporation",
+    "new": "under statutes or these Articles of Incorporation"
+   }
+  ]
+ },
+ "aoi01-056": {
+  "en": "At the time of a mishap of the Chairman",
+  "fix": "If the Chairman is absent or unable to perform his/her duties",
+  "art": "제23조제1항",
+  "changes": [
+   {
+    "p": 663,
+    "source": "The Chairman shall represent the Exchange and be responsible for the overall management of business thereof. At the time of a mishap of the Chairman, the officers, in the order designated by the Board in advance, shall assume the duties and functions of the Chairman.",
+    "old": "At the time of a mishap of the Chairman",
+    "new": "If the Chairman is absent or unable to perform his/her duties"
+   }
+  ]
+ },
+ "aoi01-057": {
+  "en": "Leasing of major assets and borrowing of long-term cash loans",
+  "fix": "Borrowing of large-scale assets and long-term loans",
+  "art": "제26조제1항제4호",
+  "changes": [
+   {
+    "p": 688,
+    "source": "Leasing of major assets and borrowing of long-term cash loans;",
+    "old": "Leasing of major assets and borrowing of long-term cash",
+    "new": "Borrowing of large-scale assets and long-term"
+   }
+  ]
+ },
+ "aoi01-058": {
+  "en": "Investment in and donation to other corporations",
+  "fix": "Investment in and contribution to other corporations",
+  "art": "제26조제1항제5호",
+  "changes": [
+   {
+    "p": 689,
+    "source": "Investment in and donation to other corporations;",
+    "old": "Investment in and donation to other corporations",
+    "new": "Investment in and contribution to other corporations"
+   }
+  ]
+ },
+ "aoi01-059": {
+  "en": "Establishment of a branch office, outlying office, business office or field office in Korea and abroad",
+  "fix": "…branch office, outlying office, business office or local subsidiary in Korea or abroad…",
+  "art": "제26조제1항제6호",
+  "changes": [
+   {
+    "p": 690,
+    "source": "Establishment of a branch office, outlying office, business office or field office in Korea and abroad, and relocation and closure thereof;",
+    "old": "branch office, outlying office, business office or field office in Korea and abroad",
+    "new": "branch office, outlying office, business office or local subsidiary in Korea or abroad"
+   }
+  ]
+ },
+ "aoi01-060": {
+  "en": "by a majority of the votes casted by the members presented at the meeting where a majority of the Board members presented … at least 2/3 of votes of total Board members registered",
+  "fix": "by a majority of the directors present at a meeting attended by a majority of the directors … by two-thirds or more of all incumbent directors",
+  "art": "제27조제1항",
+  "changes": [
+   {
+    "p": 702,
+    "source": "In case where there is no other regulation in this Articles of Incorporation and regulations of the Exchange, the resolution at the Board meeting shall be made by a majority of the votes casted by the members presented at the meeting where a majority of the Board members presented. However, the resolution of the Board on matters corresponding to [§397-2] and [§398] of the Commercial Act shall be made by at least 2/3 of votes of total Board members registered. (Amended on May 15, 2015)",
+    "old": "by a majority of the votes casted by the members presented at the meeting where a majority of the Board members presented",
+    "new": "by a majority of the directors present at a meeting attended by a majority of the directors"
+   },
+   {
+    "p": 702,
+    "source": "In case where there is no other regulation in this Articles of Incorporation and regulations of the Exchange, the resolution at the Board meeting shall be made by a majority of the votes casted by the members presented at the meeting where a majority of the Board members presented. However, the resolution of the Board on matters corresponding to [§397-2] and [§398] of the Commercial Act shall be made by at least 2/3 of votes of total Board members registered. (Amended on May 15, 2015)",
+    "old": "at least 2/3 of votes of total Board members registered",
+    "new": "by two-thirds or more of all incumbent directors"
+   }
+  ]
+ },
+ "aoi01-061": {
+  "en": "the Chairman and the members presented at the meeting shall write down their names and put their seals or signatures",
+  "fix": "the chairperson and the directors present shall affix their names and seals or signatures",
+  "art": "제27조의2제2항",
+  "changes": [
+   {
+    "p": 712,
+    "source": "The minutes shall record the agenda, key points of deliberation, the outcomes thereafter, and the names of opposing members and the reasons for opposition, and the Chairman and the members presented at the meeting shall write down their names and put their seals or signatures on the minutes.",
+    "old": "Chairman and the members presented at the meeting shall write down their names and put their",
+    "new": "chairperson and the directors present shall affix their names and"
+   }
+  ]
+ },
+ "aoi01-062": {
+  "en": "The Board Committees stipulated in [§28/1 & 4]",
+  "fix": "The Board committees under subparagraphs 1 and 4 of [§28]",
+  "art": "제29조제1항",
+  "changes": [
+   {
+    "p": 739,
+    "source": "The Board Committees stipulated in [§28/1 & 4] shall notify to each Board member any decision that it has made. In this case, any director may request to convene a Board meeting within the period specified by the Board Committees, and the Board may yet again make a decision on the matter that the Board committees have decided.",
+    "old": "Committees stipulated in [§28/1 & 4]",
+    "new": "committees under subparagraphs 1 and 4 of [§28]"
+   }
+  ]
+ },
+ "aoi01-063": {
+  "en": "other members … may request the chairmen to convene",
+  "fix": "other members may request the chairperson to convene a meeting of the Market Committee",
+  "art": "제31조제2항",
+  "changes": [
+   {
+    "p": 767,
+    "source": "The Market Committee meetings shall be convened by the Committee chairperson, and other members of the Market Committee may request the chairmen to convene a Market Committee meeting.",
+    "old": "other members of the Market Committee may request the chairmen to convene a Market Committee meeting.",
+    "new": "other members may request the chairperson to convene a meeting of the Market Committee."
+   }
+  ]
+ },
+ "aoi01-064": {
+  "en": "shall deliberate and resolve the matters stipulated in this Articles of Incorporation, the matters delegated to them by the Board, and the matters that the President of concerned Market Division deems it necessary",
+  "fix": "shall resolve the matters prescribed in these Articles of Incorporation and the matters delegated by the Board, and shall deliberate on the matters that the President of the relevant Market Division deems necessary for market operation",
+  "art": "제32조",
+  "changes": [
+   {
+    "p": 773,
+    "source": "The Market Committees shall deliberate and resolve the matters stipulated in this Articles of Incorporation, the matters delegated to them by the Board, and the matters that the President of concerned Market Division deems it necessary for the market operation.",
+    "old": "shall deliberate and resolve the matters stipulated in this Articles of Incorporation, the matters delegated to them by the Board, and the matters that the President of concerned Market Division deems it necessary for the market operation.",
+    "new": "shall resolve the matters prescribed in these Articles of Incorporation and the matters delegated by the Board, and shall deliberate on the matters that the President of the relevant Market Division deems necessary for market operation."
+   }
+  ]
+ },
+ "aoi01-065": {
+  "en": "shall establish the remuneration of the standing officers within the compensation scale",
+  "fix": "shall determine the compensation of the standing officers within the compensation limit for officers set by the general meeting of shareholders",
+  "art": "제34조제1항",
+  "changes": [
+   {
+    "p": 784,
+    "source": "The Compensation Committee shall establish the remuneration of the standing officers within the compensation scale that has been approved by the general shareholders’ meeting, and may set up the necessary guidelines thereof. (Amended on July 16, 2014; May 15, 2015)",
+    "old": "shall establish the remuneration of the standing officers within the compensation scale that has been approved by the general shareholders’ meeting",
+    "new": "shall determine the compensation of the standing officers within the compensation limit for officers set by the general meeting of shareholders"
+   }
+  ]
+ },
+ "aoi01-066": {
+  "en": "The Audit Committee shall be consisted of … / in case where there are two (2) pubic directors",
+  "fix": "The Audit Committee shall consist of … / where there are two (2) public-interest outside directors",
+  "art": "제35조",
+  "changes": [
+   {
+    "p": 792,
+    "source": "The Audit Committee shall be consisted of the standing audit committee member and two",
+    "old": "shall be consisted of",
+    "new": "shall consist of"
+   },
+   {
+    "p": 795,
+    "source": "(2) The chairperson of the Committee shall be an outside director representing the public interests, and in case where there are two (2) pubic directors, the chairperson shall be elected among the Committee members.",
+    "old": "in case where there are two (2) pubic directors",
+    "new": "where there are two (2) public-interest outside directors"
+   }
+  ]
+ },
+ "aoi01-067": {
+  "en": "the chairperson of the Committee shall be elected according to the Board Regulation",
+  "fix": "the chairperson shall be determined as prescribed by the Board regulations",
+  "art": "제36조의2",
+  "changes": [
+   {
+    "p": 808,
+    "source": "The Risk Management Committee shall consist of President of Management Strategy Division and two (2) outside directors that the Board decides on (limited to the legal specialist or specialist in finance), and the chairperson of the Committee shall be elected according to the Board Regulation.",
+    "old": "of the Committee shall be elected according to the Board Regulation",
+    "new": "shall be determined as prescribed by the Board regulations"
+   }
+  ]
+ },
+ "aoi01-068": {
+  "en": "shall make the policy decisions about risk management, define and manage the risk limit, …, and may specify",
+  "fix": "may decide on major risk management policies, set and manage risk limits, establish and operate the risk management framework, and determine other matters necessary for risk management",
+  "art": "제36조의3",
+  "changes": [
+   {
+    "p": 814,
+    "source": "The Risk Management Committee shall make the policy decisions about risk management, define and manage the risk limit, and establish and operate the risk management system, and may specify the matters necessary for the risk management.",
+    "old": "shall make the policy decisions about risk management, define and manage the risk limit, and establish and operate the risk management system, and may specify the matters necessary for the risk management.",
+    "new": "may decide on major risk management policies, set and manage risk limits, establish and operate the risk management framework, and determine other matters necessary for risk management."
+   }
+  ]
+ },
+ "aoi01-069": {
+  "en": "Market Oversight Committee (제50조는 Commission Chairperson / Market Oversight Committee 혼용)",
+  "fix": "Market Oversight Commission",
+  "art": "제38조제3항, 제50조, 제51조제1호, 제52조, 목차(제5절·제49조·제50조)",
+  "changes": [
+   {
+    "p": 128,
+    "source": "Section 5. Market Oversight Committee and Market Oversight Division\t33",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 129,
+    "source": "§49. Composition and Duties of Market Oversight Committee\t33",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 130,
+    "source": "§50. Operation of Market Oversight Committee\t35",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 856,
+    "source": "The matters relating to the organization of offices of each of the business divisions shall be stipulated in the regulations of the board of directors. However, when amending the organization of the Market Oversight Division, the opinions of the Market Oversight Committee shall be taken into consideration. (Amended on July 16, 2014; February 21, 2018)",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1147,
+    "source": "(1) The Chairperson of Market Oversight Committee shall call the meeting of Market Oversight Committee and preside over the meeting. However, in the time of absence of the Commission Chairperson, a member of Commission, in the order which was determined in advance by the Market Oversight Committee, shall carry out the responsibilities of the Commission Chairperson on his/her behalf.",
+    "old": "(1) The Chairperson of Market Oversight Committee shall call the meeting of Market Oversight Committee and preside over the meeting. However, in the time of absence of the Commission Chairperson, a member of Commission, in the order which was determined in advance by the Market Oversight Committee, shall carry out the responsibilities of the Commission Chairperson on his/her behalf.",
+    "new": "(1) The Chairperson of Market Oversight Commission shall call the meeting of Market Oversight Commission and preside over the meeting. However, in the time of absence of the Commission Chairperson, a member of Commission, in the order which was determined in advance by the Market Oversight Commission, shall carry out the responsibilities of the Commission Chairperson on his/her behalf."
+   },
+   {
+    "p": 1149,
+    "source": "(2) A member of the Market Oversight Committee may request the Commission Chairperson to convene the meeting of the Market Oversight Committee.",
+    "old": "(2) A member of the Market Oversight Committee may request the Commission Chairperson to convene the meeting of the Market Oversight Committee.",
+    "new": "(2) A member of the Market Oversight Commission may request the Commission Chairperson to convene the meeting of the Market Oversight Commission."
+   },
+   {
+    "p": 1151,
+    "source": "(3) The Market Oversight Committee shall make the decisions by a majority of the votes casted by the members presented.",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1153,
+    "source": "(4) The executive officers of the Market Oversight Division may attend the meeting of the Market Oversight Committee and present his/her opinions.",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1155,
+    "source": "(5) Matters necessary for the operation of the Market Oversight Committee and other matters concerning the Market Oversight Committee shall be stipulated in the regulations of the Market Oversight Committee.",
+    "old": "(5) Matters necessary for the operation of the Market Oversight Committee and other matters concerning the Market Oversight Committee shall be stipulated in the regulations of the Market Oversight Committee.",
+    "new": "(5) Matters necessary for the operation of the Market Oversight Commission and other matters concerning the Market Oversight Commission shall be stipulated in the regulations of the Market Oversight Commission."
+   },
+   {
+    "p": 1161,
+    "source": "Businesses related to the implementation of the work of the Market Oversight Committee stipulated in [§49(4)];",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1172,
+    "source": "As the President of the Market Oversight Division, the Chairperson of the Market Oversight Committee shall undertake the overall responsibility for the accomplishment of functions of the Market Oversight Division stipulated in [§51].",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1174,
+    "source": "In case of absence of the President of the Market Oversight Division, an executive officer, who has been designated in advance by the Market Oversight Committee, shall undertake the responsibility stipulated in paragraph (1) on behalf of the President of the Market Oversight Division .",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   }
+  ]
+ },
+ "aoi01-070": {
+  "en": "while taking into the consideration the recommendations of the President",
+  "fix": "by the Chairman after hearing the opinions of the President of the relevant business Division",
+  "art": "제40조제2항",
+  "changes": [
+   {
+    "p": 881,
+    "source": "Transfer of employees between the business Divisions and promotion of employees shall be made by the Chairman, while taking into the consideration the recommendations of the President of the concerned business Division.",
+    "old": "by the Chairman, while taking into the consideration the recommendations of the President of the concerned business Division.",
+    "new": "by the Chairman after hearing the opinions of the President of the relevant business Division."
+   }
+  ]
+ },
+ "aoi01-071": {
+  "en": "(July 16, 2014; April 14, 2021)",
+  "fix": "(Amended on July 16, 2014; April 14, 2021)",
+  "art": "제41조제2항",
+  "changes": [
+   {
+    "p": 892,
+    "source": "When establishing a business plan and preparing a budget pursuant to paragraph (1), the business plan and the related budget shall go through the deliberation of the committee stipulated in the relevant subparagraph: (July 16, 2014; April 14, 2021)",
+    "old": "(July",
+    "new": "(Amended on July"
+   }
+  ]
+ },
+ "aoi01-072": {
+  "en": "The Chairman shall obtain the approval of the Board reflecting the results … the Board may request the KOSDAQ Market Committee for a retrial, and may approve them after adjusting by itself.",
+  "fix": "Except in special circumstances, the Chairman shall … If the request for re-deliberation is rejected, the Board may adjust and approve them.",
+  "art": "제41조제3항",
+  "changes": [
+   {
+    "p": 904,
+    "source": "The Chairman shall obtain the approval of the Board reflecting the results from the deliberation of the KOSDAQ Market Committee pursuant to paragraph (2), on the business plan and budget. In case where the business plan and budget reflecting the relevant results of the deliberation are considered to have conflict or not to correspond with the overall business plans and budgets or financial status of the Exchange, the Board may request the KOSDAQ Market Committee for a retrial, and may approve them after adjusting by itself. [July 16, 2014]",
+    "old": "The Chairman shall",
+    "new": "Except in special circumstances, the Chairman shall"
+   },
+   {
+    "p": 904,
+    "source": "The Chairman shall obtain the approval of the Board reflecting the results from the deliberation of the KOSDAQ Market Committee pursuant to paragraph (2), on the business plan and budget. In case where the business plan and budget reflecting the relevant results of the deliberation are considered to have conflict or not to correspond with the overall business plans and budgets or financial status of the Exchange, the Board may request the KOSDAQ Market Committee for a retrial, and may approve them after adjusting by itself. [July 16, 2014]",
+    "old": "for a retrial, and may approve them after adjusting by itself.",
+    "new": "to re-deliberate. If the request for re-deliberation is rejected, the Board may adjust and approve them."
+   }
+  ]
+ },
+ "aoi01-073": {
+  "en": "10. [Deleted on September 5, 2024] / 10-2. [Deleted on September 5, 2024] / 11. Other business incidental to those specified in subparagraphs 1 through 9.",
+  "fix": "10. Other business incidental to those specified in subparagraphs 1 through 9; 10-2. [Deleted on September 5, 2024]",
+  "art": "제43조 호 번호",
+  "changes": [
+   {
+    "p": 940,
+    "source": "[Deleted on September 5, 2024]",
+    "number": "",
+    "old": "[Deleted on September 5, 2024]",
+    "new": "10. Other business incidental to those specified in subparagraphs 1 through 9."
+   },
+   {
+    "p": 941,
+    "source": "10-2. [Deleted on September 5, 2024]",
+    "check": true
+   },
+   {
+    "p": 942,
+    "source": "Other business incidental to those specified in subparagraphs 1 through 9.",
+    "remove": true
+   }
+  ]
+ },
+ "aoi01-074": {
+  "en": "planning and development of computer systems (excluding the operation of computer system related to …)",
+  "fix": "planning, development and operation of computer systems (excluding the operation of computer systems related to market oversight)",
+  "art": "제43조제9호",
+  "changes": [
+   {
+    "p": 939,
+    "source": "Business related to the planning and development of computer systems (excluding the operation of computer system related to the functions of Market Oversight Division);",
+    "old": "planning and development of computer systems (excluding the operation of computer system related to the functions of Market Oversight Division);",
+    "new": "planning, development and operation of computer systems (excluding the operation of computer systems related to market oversight);"
+   }
+  ]
+ },
+ "aoi01-075": {
+  "en": "(Amended on January 14; May 18, 2011; …)",
+  "fix": "(Amended on January 14, 2009; May 18, 2011; …)",
+  "art": "제45조 각 호 외의 부분",
+  "changes": [
+   {
+    "p": 958,
+    "source": "The KOSPI Market Division shall undertake the tasks in each of the followings: (Amended on January 14; May 18, 2011; May 2, 2019; April 14, 2021)",
+    "old": "on January 14;",
+    "new": "on January 14, 2009;"
+   }
+  ]
+ },
+ "aoi01-076": {
+  "en": "9 Businesses related to …",
+  "fix": "9. Business related to …",
+  "art": "제47조제9호",
+  "changes": [
+   {
+    "p": 985,
+    "source": "9 Businesses related to the introduction and operation of spot electronic trading of petroleum;",
+    "old": "9 Businesses related",
+    "new": "9. Business related"
+   }
+  ]
+ },
+ "aoi01-077": {
+  "en": "Businesses related to the research, investigation and trading program about derivatives and commodity products",
+  "fix": "Business related to research, studies and education on derivatives and commodities",
+  "art": "제47조제10호",
+  "changes": [
+   {
+    "p": 986,
+    "source": "Businesses related to the research, investigation and trading program about derivatives and commodity products;",
+    "old": "Businesses related to the research, investigation and trading program about derivatives and commodity products",
+    "new": "Business related to research, studies and education on derivatives and commodities"
+   }
+  ]
+ },
+ "aoi01-078": {
+  "en": "President of the Derivative Market Division",
+  "fix": "President of the Derivatives Market Division",
+  "art": "제48조, 제3절 제목",
+  "changes": [
+   {
+    "p": 118,
+    "source": "Section 3. KOSPI Market Division and Derivative Market Division\t27",
+    "old": "Derivative",
+    "new": "Derivatives"
+   },
+   {
+    "p": 951,
+    "source": "Section 3. KOSPI Market Division and Derivative Market Division",
+    "old": "Derivative",
+    "new": "Derivatives"
+   },
+   {
+    "p": 996,
+    "source": "The President of the KOSPI Market Division and President of the Derivative Market Division shall have the overall responsibilities for the accomplishment of functions of the concerned Division stipulated in [§45] and [§47]. (Amended on July 16, 2014; April 14, 2021)",
+    "old": "Derivative",
+    "new": "Derivatives"
+   },
+   {
+    "p": 998,
+    "source": "In cases of absence of the President of the KOSPI Market Division or the President of the Derivative Market Division, an executive officer of the concerned market Division, who has been designated in advance by the Chairman, shall undertake the responsibility specified in paragraph (1) on behalf of the Division President. (Amended on July 16, 2014)",
+    "old": "Derivative",
+    "new": "Derivatives"
+   }
+  ]
+ },
+ "aoi01-079": {
+  "en": "investment dealing companies or investment brokering companies",
+  "fix": "investment traders or investment brokers",
+  "art": "제48조의2제1항제2호",
+  "changes": [
+   {
+    "p": 1011,
+    "source": "One (1) outside director who represents the investment dealing companies or investment brokering companies;",
+    "old": "dealing companies or investment brokering companies",
+    "new": "traders or investment brokers"
+   }
+  ]
+ },
+ "aoi01-080": {
+  "en": "One (1) person recommended by President of the Korean Bar Association",
+  "fix": "One (1) legal expert recommended by the Korean Bar Association",
+  "art": "제48조의2제1항제5호",
+  "changes": [
+   {
+    "p": 1014,
+    "source": "One (1) person recommended by President of the Korean Bar Association;",
+    "old": "person recommended by President of",
+    "new": "legal expert recommended by"
+   }
+  ]
+ },
+ "aoi01-081": {
+  "en": "(Amended on 21, 2018)",
+  "fix": "(Amended on February 21, 2018)",
+  "art": "제48조의2제5항",
+  "changes": [
+   {
+    "p": 1032,
+    "source": "The provisions of [§5] of the Act on Corporate Governance of Financial Companies shall apply mutatis mutandis to the qualifications of members of the KOSDAQ Market Committee. (Amended on 21, 2018)",
+    "old": "(Amended on 21, 2018)",
+    "new": "(Amended on February 21, 2018)"
+   }
+  ]
+ },
+ "aoi01-082": {
+  "en": "shall not be included in the number of members on the register",
+  "fix": "shall not be counted in the number of incumbent members",
+  "art": "제48조의2제6항",
+  "changes": [
+   {
+    "p": 1034,
+    "source": "Any committee member who has special interests in relation to the resolution of the KOSDAQ Market Committee shall not exercise his/her voting rights, and the number of such members shall not be included in the number of members on the register. [July 16, 2014]",
+    "old": "included in the number of members on the register",
+    "new": "counted in the number of incumbent members"
+   }
+  ]
+ },
+ "aoi01-083": {
+  "en": "To review business plans … / to review and assess the matters",
+  "fix": "To deliberate on business plans … / to deliberate on the matters",
+  "art": "제48조의2제9항제1호·제4호",
+  "changes": [
+   {
+    "p": 1042,
+    "source": "To review business plans of the KOSDAQ Market Division and the budget related thereto and approve the use of reserve allocated to the KOSDAQ Market Division;",
+    "old": "To review business plans",
+    "new": "To deliberate on business plans"
+   },
+   {
+    "p": 1048,
+    "source": "In addition, to review and assess the matters that the President of KOSDAQ Market deems necessary for the operation of KOSDAQ Market and KONEX Market.",
+    "old": "to review and assess the matters",
+    "new": "to deliberate on the matters"
+   }
+  ]
+ },
+ "aoi01-084": {
+  "en": "Evaluation, approval, and abolition of securities listings in the KOSDAQ market",
+  "fix": "Listing review, listing approval and delisting of securities on the KOSDAQ Market",
+  "art": "제48조의2제9항제3호",
+  "changes": [
+   {
+    "p": 1046,
+    "source": "Evaluation, approval, and abolition of securities listings in the KOSDAQ market. However, this shall be limited to the cases subject to the deliberation or resolution of the Listing Committee or Listing Maintenance Review Committee pursuant to the Listing Regulation; and",
+    "old": "Evaluation, approval, and abolition of securities listings in the KOSDAQ market",
+    "new": "Listing review, listing approval and delisting of securities on the KOSDAQ Market"
+   }
+  ]
+ },
+ "aoi01-086": {
+  "en": "When the KOSDAQ Committee deems it necessary",
+  "fix": "When the KOSDAQ Market Committee deems it necessary",
+  "art": "제48조의2제10항",
+  "changes": [
+   {
+    "p": 1050,
+    "source": "When the KOSDAQ Committee deems it necessary, it may delegate the duties set forth in paragraph (9)3 to the Listing Committee or Listing Maintenance Review Committee established by the KOSDAQ Market Committee. In this case, when the Listing Committee or Listing Maintenance Review Committee made a resolution on the delegated duties, it shall report it to the KOSDAQ Market Committee. [February 21, 2018]",
+    "old": "When the KOSDAQ",
+    "new": "When the KOSDAQ Market"
+   }
+  ]
+ },
+ "aoi01-087": {
+  "en": "the member appointed in advance by the KOSDAQ Market Committee shall carry out the tasks",
+  "fix": "the members, in the order predetermined by the KOSDAQ Market Committee, shall act on his/her behalf",
+  "art": "제48조의3제1항",
+  "changes": [
+   {
+    "p": 1059,
+    "source": "The KOSDAQ Market Chairperson shall convene and chair the meeting of the KOSDAQ Market Committee. However, in the case of mishap of the KOSDAQ Market Chairperson, the member appointed in advance by the KOSDAQ Market Committee shall carry out the tasks on behalf of the chairperson.",
+    "old": "member appointed in advance by the KOSDAQ Market Committee shall carry out the tasks on behalf of the chairperson.",
+    "new": "members, in the order predetermined by the KOSDAQ Market Committee, shall act on his/her behalf."
+   }
+  ]
+ },
+ "aoi01-088": {
+  "en": "The decision of KOSDAQ Market Committee shall be made by a majority vote of the members presented.",
+  "fix": "Resolutions of the KOSDAQ Market Committee shall be adopted by a majority of all incumbent members.",
+  "art": "제48조의3제3항",
+  "changes": [
+   {
+    "p": 1063,
+    "source": "The decision of KOSDAQ Market Committee shall be made by a majority vote of the members presented.",
+    "old": "The decision of KOSDAQ Market Committee shall be made by a majority vote of the members presented.",
+    "new": "Resolutions of the KOSDAQ Market Committee shall be adopted by a majority of all incumbent members."
+   }
+  ]
+ },
+ "aoi01-089": {
+  "en": "the opening, closing, termination, or suspension of the KOSDAQ and KONEX markets",
+  "fix": "the opening, closing, suspension and closure (holidays) of the KOSDAQ Market and KONEX Market",
+  "art": "제48조의4제2호",
+  "changes": [
+   {
+    "p": 1077,
+    "source": "Businesses related to the market management such as the opening, closing, termination, or suspension of the KOSDAQ and KONEX markets;",
+    "old": "termination, or suspension of the KOSDAQ and KONEX markets",
+    "new": "suspension and closure (holidays) of the KOSDAQ Market and KONEX Market"
+   }
+  ]
+ },
+ "aoi01-090": {
+  "en": "the conclusion of securities transactions, etc.",
+  "fix": "the execution of securities trades, etc.",
+  "art": "제48조의4제3호",
+  "changes": [
+   {
+    "p": 1079,
+    "source": "Businesses related to the conclusion of securities transactions, etc. of the KOSDAQ and KONEX markets;",
+    "old": "conclusion of securities transactions,",
+    "new": "execution of securities trades,"
+   }
+  ]
+ },
+ "aoi01-091": {
+  "en": "KOSDAQ or KONEX--listed corporations",
+  "fix": "KOSDAQ-listed or KONEX-listed corporations",
+  "art": "제48조의4제7호",
+  "changes": [
+   {
+    "p": 1087,
+    "source": "Businesses related to the management of the KOSDAQ or KONEX--listed corporations such as trading suspension, etc.;",
+    "old": "KOSDAQ or KONEX--listed",
+    "new": "KOSDAQ-listed or KONEX-listed"
+   }
+  ]
+ },
+ "aoi01-092": {
+  "en": "the OTC transaction of securities of the crowdfunding companies, etc. / in relating to",
+  "fix": "the OTC trading of stocks of crowdfunding companies, etc. / in relation to",
+  "art": "제48조의4제9호",
+  "changes": [
+   {
+    "p": 1090,
+    "source": "Businesses related to the provision of order information and the operation of information and communications networks, etc. in relating to the OTC transaction of securities of the crowdfunding companies, etc.",
+    "old": "the OTC transaction of securities of the crowdfunding companies, etc.",
+    "new": "the OTC trading of stocks of crowdfunding companies, etc."
+   },
+   {
+    "p": 1090,
+    "source": "Businesses related to the provision of order information and the operation of information and communications networks, etc. in relating to the OTC transaction of securities of the crowdfunding companies, etc.",
+    "old": "in relating to",
+    "new": "in relation to"
+   }
+  ]
+ },
+ "aoi01-093": {
+  "en": "support for the moderation of mergers and acquisitions",
+  "fix": "support for the intermediation of mergers and acquisitions of small and medium enterprises, venture businesses, etc.",
+  "art": "제48조의4제10호",
+  "changes": [
+   {
+    "p": 1091,
+    "source": "Businesses related to the support for the moderation of mergers and acquisitions of small-medium enterprises and venture businesses; and",
+    "old": "support for the moderation of mergers and acquisitions of small-medium enterprises and venture businesses; and",
+    "new": "support for the intermediation of mergers and acquisitions of small and medium enterprises, venture businesses, etc.; and"
+   }
+  ]
+ },
+ "aoi01-094": {
+  "en": "shall not be dismissed before completing his/her term",
+  "fix": "shall not be dismissed against his/her will before the expiry of the term",
+  "art": "제49조제3항",
+  "changes": [
+   {
+    "p": 1113,
+    "source": "The members of the Market Oversight Commission shall not be dismissed before completing his/her term, unless he/she fall under any of the followings: (Amended on January 14, 2009; February 21, 2018)",
+    "old": "before completing his/her",
+    "new": "against his/her will before the expiry of the"
+   }
+  ]
+ },
+ "aoi01-095": {
+  "en": "unless he/she fall under any of the followings",
+  "fix": "unless he/she falls under any of the following subparagraphs",
+  "art": "제49조제3항",
+  "changes": [
+   {
+    "p": 1113,
+    "source": "The members of the Market Oversight Commission shall not be dismissed before completing his/her term, unless he/she fall under any of the followings: (Amended on January 14, 2009; February 21, 2018)",
+    "old": "fall under any of the followings",
+    "new": "falls under any of the following subparagraphs"
+   }
+  ]
+ },
+ "aoi01-096": {
+  "en": "The Market Oversight Committee shall make the decisions by a majority of the votes casted by the members presented.",
+  "fix": "Resolutions of the Market Oversight Commission shall be adopted by a majority of all incumbent members.",
+  "art": "제50조제3항",
+  "changes": [
+   {
+    "p": 1151,
+    "source": "(3) The Market Oversight Committee shall make the decisions by a majority of the votes casted by the members presented.",
+    "old": "(3) The ",
+    "new": "(3) Resolutions of the "
+   },
+   {
+    "p": 1151,
+    "source": "(3) The Market Oversight Committee shall make the decisions by a majority of the votes casted by the members presented.",
+    "old": "Market Oversight Committee",
+    "new": "Market Oversight Commission"
+   },
+   {
+    "p": 1151,
+    "source": "(3) The Market Oversight Committee shall make the decisions by a majority of the votes casted by the members presented.",
+    "old": "shall make the decisions by a majority of the votes casted by the members presented.",
+    "new": "shall be adopted by a majority of all incumbent members."
+   }
+  ]
+ },
+ "aoi01-097": {
+  "en": "(5) term expiry / (5) Act on Corporate Governance / (6) confidentiality / (7) confidentiality(중복) / (8) dismissal",
+  "fix": "(5) term expiry, (6) application of the Act on Corporate Governance of Financial Companies, (7) confidentiality, (8) dismissal 순으로 바로잡고 중복 문단 삭제",
+  "art": "제52조의2 항 번호(제5항~제8항)",
+  "changes": [
+   {
+    "p": 1204,
+    "source": "The provisions of [§5] of the Act on Corporate Governance of Financial Companies shall",
+    "number": "(6) "
+   },
+   {
+    "p": 1207,
+    "source": "Any member of the Clearing and Settlement Committee and any person who has been in ",
+    "number": "(7) "
+   },
+   {
+    "p": 1213,
+    "source": "If any member of the Clearing and Settlement Committee is significantly unfit to perform ",
+    "number": "(8) "
+   },
+   {
+    "p": 1210,
+    "source": "Any member of the Clearing and Settlement Committee and any person who has been in ",
+    "remove": true
+   },
+   {
+    "p": 1211,
+    "source": "the position shall not leak or utilize any confidential information he/she has acquired about his/her job.",
+    "remove": true
+   }
+  ]
+ },
+ "aoi01-098": {
+  "en": "has more than ten (10) years of combined legal experience",
+  "fix": "has at least ten (10) years of combined legal experience",
+  "art": "제52조의2제1항제3호나목",
+  "changes": [
+   {
+    "p": 1190,
+    "source": "(b)  A person who is qualified as a lawyer and has more than ten (10) years of combined legal experience in the legal profession, including working period as a judge, prosecutor, and lawyer; or",
+    "old": "more than",
+    "new": "at least"
+   }
+  ]
+ },
+ "aoi01-099": {
+  "en": "Members under [§3] of the Membership Regulation (excluding non-clearing members), clearing members under [§7] of …, or executives working full-time at an organization related to clearing and settlement.",
+  "fix": "A person currently serving as a full-time officer of a member under [§3] of the Membership Regulation (excluding non-clearing members), a clearing member under [§7] of the OTC Derivatives Clearing Business Regulation, or an organization related to clearing and settlement",
+  "art": "제52조의2제1항제3호다목",
+  "changes": [
+   {
+    "p": 1191,
+    "source": "(c)  Members under [§3] of the Membership Regulation (excluding non-clearing members), clearing members under [§7] of the OTC Derivatives Clearing Business Regulation, or executives working full-time at an organization related to clearing and settlement.",
+    "old": "Members under [§3] of the Membership Regulation (excluding non-clearing members), clearing members under [§7] of the OTC Derivatives Clearing Business Regulation, or executives working full-time at an organization related to clearing and settlement.",
+    "new": "A person currently serving as a full-time officer of a member under [§3] of the Membership Regulation (excluding non-clearing members), a clearing member under [§7] of the OTC Derivatives Clearing Business Regulation, or an organization related to clearing and settlement."
+   }
+  ]
+ },
+ "aoi01-100": {
+  "en": "who fall under any of the following subparagraph:",
+  "fix": "who fall under any of the following items:",
+  "art": "제52조의2제1항제3호",
+  "changes": [
+   {
+    "p": 1188,
+    "source": "Three (3) persons with expertise in the clearing, settlement, and risk management, who fall under any of the following subparagraph:",
+    "old": "who fall under any of the following subparagraph:",
+    "new": "who fall under any of the following items:"
+   }
+  ]
+ },
+ "aoi01-101": {
+  "en": "The Chairperson of the Clearing and Settlement Committee (hereinafter referred to \"the Chairperson of the Clearing and Settlement Committee\")",
+  "fix": "The chairperson of the Clearing and Settlement Committee (hereinafter referred to as the \"Clearing and Settlement Committee Chairperson\")",
+  "art": "제52조의2제3항",
+  "changes": [
+   {
+    "p": 1196,
+    "source": "The Chairperson of the Clearing and Settlement Committee (hereinafter referred to",
+    "old": "The Chairperson of the Clearing and Settlement Committee (hereinafter referred to",
+    "new": "The chairperson of the Clearing and Settlement Committee (hereinafter referred to as"
+   },
+   {
+    "p": 1197,
+    "source": "“the Chairperson of the Clearing and Settlement Committee”) shall be a member falling under subparagraph 1 of paragraph (1). However, if the Chairperson is unable to perform his/her duties due to unavoidable reasons, a member shall act on his/her behalf in the order of the members determined in advance by the Clearing and Settlement Committee. ",
+    "old": "“the Chairperson of the Clearing and Settlement Committee”)",
+    "new": "the “Clearing and Settlement Committee Chairperson”)"
+   }
+  ]
+ },
+ "aoi01-102": {
+  "en": "he or she may be dismissed by the resolution at the general meeting of shareholders",
+  "fix": "he/she may be dismissed by a resolution of the Board",
+  "art": "제52조의2제8항",
+  "changes": [
+   {
+    "p": 1214,
+    "source": "his/her duties, or in breach of any obligations stipulated in the relevant statues or the articles of incorporation, he or she may be dismissed by the resolution at the general meeting of shareholders. ",
+    "old": "he or she may be dismissed by the resolution at the general meeting of shareholders",
+    "new": "he/she may be dismissed by a resolution of the Board"
+   }
+  ]
+ },
+ "aoi01-103": {
+  "en": "shall make the decisions by a majority of the votes casted by the incumbent members",
+  "fix": "Resolutions of the Clearing and Settlement Committee shall be adopted by a majority of all incumbent members.",
+  "art": "제52조의3제3항",
+  "changes": [
+   {
+    "p": 1233,
+    "source": "(3) The Clearing and Settlement Committee shall make the decisions by a majority of the votes casted by the incumbent members.",
+    "old": "(3) The Clearing and Settlement Committee shall make the decisions by a majority of the votes casted by the incumbent members.",
+    "new": "(3) Resolutions of the Clearing and Settlement Committee shall be adopted by a majority of all incumbent members."
+   }
+  ]
+ },
+ "aoi01-104": {
+  "en": "Business related to the clearing, settlement, and risk management of the transaction of confirmation, clearing, settlement, and risk management of the transaction of the OTC derivatives",
+  "fix": "Business related to the confirmation, clearing, settlement and risk management of OTC derivatives transactions",
+  "art": "제52조의4제3호",
+  "changes": [
+   {
+    "p": 1250,
+    "source": "3. Business related to the clearing, settlement, and risk management of the transaction of confirmation, clearing, settlement, and risk management of the transaction of the OTC derivatives; ",
+    "old": "3. Business related to the clearing, settlement, and risk management of the transaction of confirmation, clearing, settlement, and risk management of the transaction of the OTC derivatives; ",
+    "new": "3. Business related to the confirmation, clearing, settlement and risk management of OTC derivatives transactions;"
+   }
+  ]
+ },
+ "aoi01-105": {
+  "en": "Business related to expand the scope of products subject to the clearing and settlement",
+  "fix": "Business related to the expansion of products eligible for clearing and settlement",
+  "art": "제52조의4제6호",
+  "changes": [
+   {
+    "p": 1256,
+    "source": "6. Business related to expand the scope of products subject to the clearing and settlement; and",
+    "old": "expand the scope of products subject to the",
+    "new": "the expansion of products eligible for"
+   }
+  ]
+ },
+ "aoi01-106": {
+  "en": "shall appropriate the inappropriate retained earnings of each business year",
+  "fix": "shall appropriate the unappropriated retained earnings for each business year as follows",
+  "art": "제54조제1항",
+  "changes": [
+   {
+    "p": 1312,
+    "source": "The Exchange shall appropriate the inappropriate retained earnings of each business year as noted in the followings: (Amended on April 10, 2007)",
+    "old": "shall appropriate the inappropriate retained earnings of each business year as noted in the followings",
+    "new": "shall appropriate the unappropriated retained earnings for each business year as follows"
+   }
+  ]
+ },
+ "aoi01-107": {
+  "en": "Various legal reserves",
+  "fix": "Other legal reserves",
+  "art": "제54조제1항제2호",
+  "changes": [
+   {
+    "p": 1315,
+    "source": "Various legal reserves;",
+    "old": "Various legal reserves",
+    "new": "Other legal reserves"
+   }
+  ]
+ },
+ "aoi01-108": {
+  "en": "The settlement reserve shall be used only for the purpose other than the cases where the Exchange compensates for the losses caused members' failure…",
+  "fix": "The settlement reserve may be used only where the Exchange covers losses arising from a member's default on settlement obligations for securities trades or derivatives trades.",
+  "art": "제54조제2항",
+  "changes": [
+   {
+    "p": 1323,
+    "source": "The settlement reserve shall be used only for the purpose other than the cases where the Exchange compensates for the losses caused members’ failure to fulfill their settlement obligations for the securities trades or derivatives trades. (Amended on January 14, 2009; October 2, 2013)",
+    "old": "The settlement reserve shall be used only for the purpose other than the cases where the Exchange compensates for the losses caused members’ failure to fulfill their settlement obligations for the securities trades or derivatives trades.",
+    "new": "The settlement reserve may be used only where the Exchange covers losses arising from a member's default on settlement obligations for securities trades or derivatives trades."
+   }
+  ]
+ },
+ "aoi01-109": {
+  "en": "the shareholders or pledges listed on the register of shareholders",
+  "fix": "the shareholders or registered pledgees entered in the register of shareholders",
+  "art": "제55조제3항",
+  "changes": [
+   {
+    "p": 1341,
+    "source": "The dividends specified in paragraphs (1) and (2) shall be paid to the shareholders or pledges listed on the register of shareholders as of the record date for interim dividend or the end of each accounting period.",
+    "old": "pledges listed on",
+    "new": "registered pledgees entered in"
+   }
+  ]
+ },
+ "aoi01-110": {
+  "en": "the term of office … shall be comply with the former regulations",
+  "fix": "the term of office … shall be governed by the former provisions",
+  "art": "부칙(2015. 5. 15.) 제2조",
+  "changes": [
+   {
+    "p": 1460,
+    "source": "Notwithstanding the amended provision of [§21], the term of office of officers appointed or elected before the effective date of this Articles of Incorporation shall be comply with the former regulations, however, it may be extended by a period of one (1) year in case where an officer’s term is expired.",
+    "old": "shall be comply with the former regulations",
+    "new": "shall be governed by the former provisions"
+   }
+  ]
+ },
+ "aoi01-111": {
+  "en": "The officers who have been elected at the inauguration general shareholders' meeting",
+  "fix": "The officers elected at the inaugural meeting of the Exchange",
+  "art": "부칙(2005. 1. 26.) 제2항",
+  "changes": [
+   {
+    "p": 1378,
+    "source": "The officers who have been elected at the inauguration general shareholders’ meeting shall be deemed as the officers elected in accordance with the nomination pursuant to [§19].",
+    "old": "The officers who have been elected at the inauguration general shareholders’ meeting",
+    "new": "The officers elected at the inaugural meeting of the Exchange"
+   }
+  ]
+ },
+ "aoi01-112": {
+  "en": "shall become effective on the day after the listing date of the shares issued by the Exchange",
+  "fix": "shall enter into force on the date on which the shares issued by the Exchange are listed",
+  "art": "부칙(2007. 4. 10.) 제1항",
+  "changes": [
+   {
+    "p": 1386,
+    "source": "This Articles of Incorporation shall become effective on April 11, 2007. However, the amended provisions of [§9-3(2)2, 4 & 6, §9-4, §9-5, §10-2(1)3, §10-3(1)3, §11 and §58] shall become effective on the day after the listing date of the shares issued by the Exchange.",
+    "old": "shall become effective on the day after the listing date of the shares issued by the Exchange",
+    "new": "shall enter into force on the date on which the shares issued by the Exchange are listed"
+   }
+  ]
+ },
+ "aoi01-113": {
+  "en": "Notwithstanding [§1p] of this Addenda … by way of distribution in accordance with the Securities and Exchange Act",
+  "fix": "Notwithstanding the proviso to Paragraph (1) of these Addenda … by way of secondary offering under the Securities and Exchange Act",
+  "art": "부칙(2007. 4. 10.) 제2항",
+  "changes": [
+   {
+    "p": 1390,
+    "source": "Notwithstanding [§1p] of this Addenda (dated on April 10, 2007), in case where the shares are transferred by way of distribution in accordance with the Securities and Exchange Act for the purpose of listing the stocks issued by the Exchange, the amended provisions of [§58] shall be applied.",
+    "old": "Notwithstanding [§1p] of this Addenda",
+    "new": "Notwithstanding the proviso to Paragraph (1) of these Addenda"
+   },
+   {
+    "p": 1390,
+    "source": "Notwithstanding [§1p] of this Addenda (dated on April 10, 2007), in case where the shares are transferred by way of distribution in accordance with the Securities and Exchange Act for the purpose of listing the stocks issued by the Exchange, the amended provisions of [§58] shall be applied.",
+    "old": "by way of distribution in accordance with the Securities and Exchange Act",
+    "new": "by way of secondary offering under the Securities and Exchange Act"
+   }
+  ]
+ },
+ "aoi01-114": {
+  "en": "The officers … shall deem that they has been appointed",
+  "fix": "The officers … shall be deemed to have been appointed",
+  "art": "부칙(2009. 4. 15.) 제2항",
+  "changes": [
+   {
+    "p": 1408,
+    "source": "The officers elected and appointed before the effective date of this Articles of Incorporation shall deem that they has been appointed in accordance with [§19] of this Articles of Incorporation and the term of office of the officers appointed before January 29, 2009 shall be subject to the provisions of the previous version of the Articles of the Incorporation.",
+    "old": "shall deem that they has been appointed",
+    "new": "shall be deemed to have been appointed"
+   }
+  ]
+ },
+ "aoi01-115": {
+  "en": "This Articles of Incorporation shall become effective on May 23, 2010.",
+  "fix": "These Articles of Incorporation shall enter into force on May 23, 2011.",
+  "art": "부칙(2011. 5. 18.)",
+  "changes": [
+   {
+    "p": 1420,
+    "source": "This Articles of Incorporation shall become effective on May 23, 2010.",
+    "old": "This Articles of Incorporation shall become effective on May 23, 2010.",
+    "new": "These Articles of Incorporation shall enter into force on May 23, 2011."
+   }
+  ]
+ },
+ "aoi01-116": {
+  "en": "This Articles of Incorporation shall become effective on October 3, 3013.",
+  "fix": "These Articles of Incorporation shall enter into force on October 3, 2013.",
+  "art": "부칙(2013. 10. 2.) 제1항",
+  "changes": [
+   {
+    "p": 1432,
+    "source": "§1. This Articles of Incorporation shall become effective on October 3, 3013.",
+    "old": "This Articles of Incorporation shall become effective on October 3, 3013.",
+    "new": "These Articles of Incorporation shall enter into force on October 3, 2013."
+   }
+  ]
+ },
+ "aoi01-117": {
+  "en": "shall become effective from the date on which the resolution on the appointment of the KOSDAQ Market Chairperson at the shareholders meeting pursuant to the amended provisions of [§19(5)].",
+  "fix": "…from the date on which the general meeting of shareholders adopts a resolution to appoint the KOSDAQ Market Chairperson pursuant to the amended provisions of [§19(5)].",
+  "art": "부칙(2014. 7. 16.)",
+  "changes": [
+   {
+    "p": 1445,
+    "source": "This Articles of Incorporation shall become effective on July 17, 2014. However, amended provisions of [§38], [§39], [§41], [§48-2] and [§48-5] shall become effective from the date on which the resolution on the appointment of the KOSDAQ Market Chairperson at the shareholders meeting pursuant to the amended provisions of [§19(5)].",
+    "old": "from the date on which the resolution on the appointment of the KOSDAQ Market Chairperson at the shareholders meeting pursuant to the amended provisions of [§19(5)].",
+    "new": "from the date on which the general meeting of shareholders adopts a resolution to appoint the KOSDAQ Market Chairperson pursuant to the amended provisions of [§19(5)]."
+   }
+  ]
+ },
+ "aoi01-118": {
+  "en": "the date on which the Ministry of Strategy makes an announcement on the release of the Korea Exchange from the designation of the public institutions",
+  "fix": "the date on which the Ministry of Economy and Finance publicly notifies the removal of the Exchange from designation as a public institution",
+  "art": "부칙(2015. 3. 4.)",
+  "changes": [
+   {
+    "p": 1451,
+    "source": "This Articles of Incorporation shall become effective from the date on which the Ministry of Strategy makes an announcement on the release of the Korea Exchange from the designation of the public institutions.",
+    "manual": true,
+    "old": "the date on which the Ministry of Strategy makes an announcement on the release of the Korea Exchange from the designation of the public institutions",
+    "new": null
+   }
+  ]
+ },
+ "aoi01-119": {
+  "en": "CHAPTER V. COMMITTEES OF THE BORAD / CHAPER VIII. SUPPLEMENTARY PROVISIONS",
+  "fix": "CHAPTER V. COMMITTEES OF THE BOARD / CHAPTER VIII. SUPPLEMENTARY PROVISIONS",
+  "art": "제5장·제8장 제목",
+  "changes": [
+   {
+    "p": 718,
+    "source": "CHAPTER V. COMMITTEES OF THE BORAD",
+    "old": "CHAPTER V. COMMITTEES OF THE BORAD",
+    "new": "CHAPTER V. COMMITTEES OF THE BOARD"
+   },
+   {
+    "p": 91,
+    "source": "CHAPTER V. COMMITTEES OF THE BORAD\t19",
+    "old": "CHAPTER V. COMMITTEES OF THE BORAD",
+    "new": "CHAPTER V. COMMITTEES OF THE BOARD"
+   },
+   {
+    "p": 1347,
+    "source": "CHAPER VIII. SUPPLEMENTARY PROVISIONS",
+    "old": "CHAPER VIII. SUPPLEMENTARY PROVISIONS",
+    "new": "CHAPTER VIII. SUPPLEMENTARY PROVISIONS"
+   },
+   {
+    "p": 146,
+    "source": "CHAPER VIII. SUPPLEMENTARY PROVISIONS\t41",
+    "old": "CHAPER VIII. SUPPLEMENTARY PROVISIONS",
+    "new": "CHAPTER VIII. SUPPLEMENTARY PROVISIONS"
+   }
+  ]
+ }
+}
