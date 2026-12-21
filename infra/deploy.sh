@@ -62,7 +62,7 @@ $AWS s3 cp "$BUILD/api.zip" "s3://$CODE_BUCKET/$API_KEY" --only-show-errors
 $AWS s3 cp "$BUILD/detector.zip" "s3://$CODE_BUCKET/$DET_KEY" --only-show-errors
 
 # 3) 스택
-PARAMS=(Prefix="$PREFIX" CodeBucket="$CODE_BUCKET" ApiCodeKey="$API_KEY" DetectorCodeKey="$DET_KEY")
+PARAMS=(Prefix="$PREFIX" CodeBucket="$CODE_BUCKET" ApiCodeKey="$API_KEY" DetectorCodeKey="$DET_KEY" ClaudeModel=claude-opus-5-5)
 if [ -n "${SITE_ID:-}" ]; then
   PARAMS+=(BasicAuthCredential="$(printf '%s:%s' "$SITE_ID" "$SITE_PW" | base64 | tr -d '\n')")
 fi
@@ -73,12 +73,11 @@ out() { $AWS cloudformation describe-stacks --stack-name "$STACK" --query "Stack
 SITE_BUCKET=$(out SiteBucketName); DIST=$(out DistributionId); URL=$(out SiteUrl)
 
 # 4) AI API 키 자리 (값은 AWS 콘솔 > Systems Manager > Parameter Store 에서 직접 넣습니다)
-for k in anthropic-api-key nvidia-api-key gemini-api-key; do
-  if ! $AWS ssm get-parameter --name "/$PREFIX/$k" >/dev/null 2>&1; then
-    $AWS ssm put-parameter --name "/$PREFIX/$k" --type SecureString --value "REPLACE_WITH_${k//-/_}" >/dev/null
-    echo "SSM /$PREFIX/$k 자리를 만들었습니다 (값을 콘솔에서 넣어 주세요)"
-  fi
-done
+CLAUDE_PARAM="/$PREFIX/anthropic-api-key"
+if ! $AWS ssm get-parameter --name "$CLAUDE_PARAM" >/dev/null 2>&1; then
+  $AWS ssm put-parameter --name "$CLAUDE_PARAM" --type SecureString --value "REPLACE_WITH_anthropic_api_key" >/dev/null
+  echo "SSM $CLAUDE_PARAM 자리를 만들었습니다 (값을 콘솔에서 넣어 주세요)"
+fi
 
 # 5) 사이트 파일 (큰 JSON은 gzip 압축본으로)
 $AWS s3 sync site "s3://$SITE_BUCKET" --delete --only-show-errors --cache-control no-cache \

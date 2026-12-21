@@ -25,10 +25,7 @@ Parameters:
     Description: base64("id:password") for the site login (deploy.sh computes it).
   ClaudeModel:
     Type: String
-    Default: claude-fable-5-2
-  GeminiModel:
-    Type: String
-    Default: gemini-flash-latest
+    Default: claude-opus-5-5
 
 Resources:
   # ---------- data ----------
@@ -126,9 +123,7 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameter
                 Resource:
-                  - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/gemini-api-key'
                   - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/anthropic-api-key'
-                  - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/nvidia-api-key'
               - Effect: Allow
                 Action: kms:Decrypt
                 Resource: '*'
@@ -161,9 +156,6 @@ Resources:
           BUCKET: !Ref SiteBucket
           CLAUDE_MODEL: !Ref ClaudeModel
           CLAUDE_PARAM: !Sub '/${Prefix}/anthropic-api-key'
-          NVIDIA_PARAM: !Sub '/${Prefix}/nvidia-api-key'
-          GEMINI_MODEL: !Ref GeminiModel
-          GEMINI_PARAM: !Sub '/${Prefix}/gemini-api-key'
 
   # ---------- Lambda: site API (/api/*) ----------
   ApiRole:

@@ -23,7 +23,7 @@ AWS 키는 저장소나 GitHub Secrets에 없습니다. GitHub OIDC로 IAM 역�
 
 | 파일 | AWS용 변경 |
 |---|---|
-| `site/aws-runtime.js` | **AWS 전용 파일.** claude.ai 기능(공유 저장소·사용자·다운로드·AI)을 `/api`와 Gemini로 대신합니다. 아티팩트에는 없습니다 |
+| `site/aws-runtime.js` | **AWS 전용 파일.** claude.ai 기능(공유 저장소·사용자·다운로드·AI)을 `/api`와 Claude Opus로 대신합니다. 아티팩트에는 없습니다 |
 | `site/index.html` | jszip 스크립트 앞에 `<script src="aws-runtime.js"></script>` 한 줄 추가 |
 | `site/workflow.js` | "지금 확인" 버튼, "매월 첫 영업일" 문구, 별표 표시(목록·사례·의뢰서), 별표만 바뀐 사례는 가번역 단계 건너뛰기, AI 검토 모델 표시, 대비표 "현행/개정" 칸을 머리글로 찾기(비고 칸 대비표 대응), 10초 새로고침 때 입력 화면 유지 |
 | `site/home.js` | "매월 첫 영업일" 문구 |
@@ -42,7 +42,7 @@ EventBridge Scheduler krx-monthly-update-check ──▶ Lambda krx-update-detec
    (매월 1~10일 09:00 KST에 깨우고, 그달 첫 영업일에만 실제 확인)
         ├─ KRX 법무포털(rule.krx.co.kr) 최근 제·개정 목록 → 대상 44개 규정 대조 → 사례 생성
         ├─ 별표만 바뀐 개정은 "번역할 별표"만 표시
-        └─ Google Gemini(무료 API, 키는 SSM /krx/gemini-api-key)로 개정 요약
+        └─ Claude Opus 5.5(키는 SSM /krx/anthropic-api-key)로 개정 요약
 ```
 
 ### 저장 데이터 (DynamoDB `krx-docs`, 키 = coll + id)
@@ -62,7 +62,7 @@ EventBridge Scheduler krx-monthly-update-check ──▶ Lambda krx-update-detec
 | `GET /api/coll?path=` | 컬렉션 문서 전체 |
 | `GET/PUT/PATCH/DELETE /api/doc?path=` | 문서 읽기/쓰기/병합/삭제 |
 | `POST /api/job/run` | "지금 확인" (감지 Lambda 비동기 실행) |
-| `POST /api/ai` | AI 작업 (Gemini) → `jobs/{id}`로 결과 |
+| `POST /api/ai` | AI 작업 (Claude Opus) → `jobs/{id}`로 결과 |
 | `POST /api/sin` | 대비표(.hwp/.hwpx) 업로드 → AI 정리 → `jobs/{id}` |
 
 CloudFront를 거쳐 Lambda로 가는 PUT/PATCH/POST 요청은 본문의 SHA-256을 `x-amz-content-sha256` 헤더로 보내야 합니다 (OAC 규칙). `aws-runtime.js`가 처리합니다.
@@ -75,7 +75,7 @@ CloudFront를 거쳐 Lambda로 가는 PUT/PATCH/POST 요청은 본문의 SHA-256
 | `{"trigger":"manual"}` | 즉시 확인 |
 | `{"dryRun":true}` | 저장하지 않고 결과만 반환 |
 | `{"checkDate":"2027-01-01"}` | 그날 실행되는지(첫 영업일 판정) 확인 |
-| `{"testGemini":true}` | Gemini 연결·사용 가능 모델 확인 |
+| `{"testAI":true}` | 예시 조문 요약으로 Claude 연결·응답 모델·토큰 사용량 확인 (유료) |
 | `{"aiJob":…}`, `{"sinJob":…}` | API가 보내는 AI 작업 |
 
 ## 자주 하는 운영 작업
@@ -85,9 +85,9 @@ CloudFront를 거쳐 Lambda로 가는 PUT/PATCH/POST 요청은 본문의 SHA-256
 2. AWS 콘솔 → CloudFront → Functions → **krx-basic-auth** → 코드에서 `Basic ...` 뒤 값을 바꾸고 **Save → Publish** (형식은 `infra/cloudfront-basic-auth.js`).
 3. 1~2분 뒤 반영됩니다. 이미 접속한 사람은 브라우저를 완전히 닫았다 열어야 새 로그인 창이 뜹니다.
 
-### Gemini API 키 바꾸기
-Google AI Studio(https://aistudio.google.com/apikey)에서 키를 만들고, AWS 콘솔 → Systems Manager → Parameter Store → `/krx/gemini-api-key` → 편집 → 값 교체. 배포는 필요 없습니다.
-모델은 실행할 때 사용 가능한 목록에서 고릅니다 (기본 `gemini-flash-latest`, 혼잡하면 `gemini-flash-lite-latest` 등). 요약과 AI 검토에 실제 쓴 모델이 화면에 표시됩니다.
+### Claude API 키 바꾸기
+Claude Console에서 키를 발급하고 AWS Systems Manager → Parameter Store → `/krx/anthropic-api-key` → 편집에서 값을 교체합니다. 다음 호출부터 새 키를 사용합니다.
+개정 요약, 대비표 분석, AI 검토는 모두 `claude-opus-5-5`를 사용합니다. 호출이 실패하면 해당 작업에 오류를 표시합니다.
 
 ### 임시공휴일 추가
 첫 영업일 판정은 `holidays` 라이브러리의 한국 공휴일(음력·대체공휴일 포함)과 5월 1일을 씁니다. 갑자기 지정된 임시공휴일은 Lambda `krx-update-detector` → 구성 → 환경 변수 `EXTRA_HOLIDAYS`에 `2027-06-03,2027-10-11`처럼 넣습니다.
@@ -96,9 +96,9 @@ Google AI Studio(https://aistudio.google.com/apikey)에서 키를 만들고, AWS
 EventBridge Scheduler → `krx-monthly-update-check` (현재 `cron(0 9 1-10 * ? *)`, Asia/Seoul).
 
 ## 비용·주의
-- 무료 플랜 범위에서 거의 0원입니다. 사용량은 AWS Settings → Billing에서 확인하세요.
+- AWS 사용료는 AWS Billing에서, Claude API 사용료는 Claude Console에서 확인하세요.
 - 이 저장소는 **공개**입니다. 비밀번호·API 키·개인정보를 커밋하지 마세요 (배포 전 검사가 막지만 완벽하지 않습니다).
-- Gemini 무료 등급은 보낸 내용이 Google 제품 개선에 쓰일 수 있습니다. 공개 규정 문구와 번역문만 보냅니다.
+- Claude API에는 공개 규정 문구와 번역문만 보냅니다.
 - AI 가번역 버튼은 정책상 숨겨 두었습니다 (`aws-runtime.js` 끝의 CSS).
 
 ## 리소스 목록
@@ -110,5 +110,5 @@ EventBridge Scheduler → `krx-monthly-update-check` (현재 `cron(0 9 1-10 * ? 
 | Lambda | `krx-decisions-api`, `krx-update-detector` (python3.13, arm64) |
 | IAM 역할 | `krx-decisions-lambda-role`, `krx-update-detector-role`, `krx-detector-scheduler-role`, `krx-github-deploy` |
 | DynamoDB | `krx-docs` |
-| SSM | `/krx/gemini-api-key` (SecureString) |
+| SSM | `/krx/anthropic-api-key` (SecureString) |
 | Scheduler | `krx-monthly-update-check` |

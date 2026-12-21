@@ -80,7 +80,7 @@
     }
   };
 
-  // AI (stands in for the page runtime's model calls): runs on the server (Claude, or Gemini as backup) as a background job
+  // AI (stands in for the page runtime's model calls): runs on the server (Claude Opus) as a background job
   async function aiRun(prompt, asJson) {
     const r = await call('POST', 'api/ai', { prompt: String(prompt), json: !!asJson });
     if (r.status === 413) throw { code: 'invalid_argument' };
