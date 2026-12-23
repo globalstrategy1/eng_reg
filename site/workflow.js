@@ -336,6 +336,11 @@ function fragsOf(cell) {
   const s = cleanCell(cell); if (!s || RE_NEW.test(s) || RE_DEL.test(s)) return [];
   return s.replace(RE_SAME, ' ').split(/-{2,}|―{2,}|─{2,}/).map(x => x.replace(RE_HEAD, '').replace(new RegExp('^\\s*(?:[' + CIRC + ']\\s*(?:[·∼~,]\\s*[' + CIRC + ']\\s*)*|\\d+(?:의\\d+)?\\.\\s*(?:[∼~]\\s*\\d+\\.)?|[가-하]\\.)'), '').replace(/[.,·\s]+$/, '').trim()).filter(x => /[가-힣A-Za-z0-9]/.test(x));
 }
+function changedLines(row) {
+  const old = row.o.split('\n'), revised = row.n.split('\n');
+  if (old.length !== revised.length) return row.n;
+  return revised.filter((line, i) => line.trim() !== old[i].trim()).join('\n');
+}
 function parseSin(blocks) {
   const rows = [];
   for (const b of blocks) if (b.type === 'table' && b.rows.length && b.rows.some(r => r.length >= 2)) {
@@ -377,7 +382,7 @@ function parseSin(blocks) {
       const mc = lead.match(new RegExp('^([' + CIRC + '])')); if (mc) p = CIRC.indexOf(mc[1]) + 1;
       const mi = lead.match(/^(\d+)(?:의(\d+))?\.\s/);
       if (/^[①-⑳ㆍ·~∼\s]*\(\s*현\s*행\s*과\s*같\s*음\s*\)$/.test(r.n)) continue;
-      const f = a.change === 'new' ? [r.n.replace(RE_HEAD, '').trim()].filter(Boolean) : RE_NEW.test(r.o) ? [r.n.replace(new RegExp('^\\s*[' + CIRC + ']\\s*'), '').trim()] : fragsOf(r.n);
+      const f = a.change === 'new' ? [r.n.replace(RE_HEAD, '').trim()].filter(Boolean) : RE_NEW.test(r.o) ? [r.n.replace(new RegExp('^\\s*[' + CIRC + ']\\s*'), '').trim()] : fragsOf(changedLines(r));
       if (f.length) { frags.push(...f); if (p) paras.add(p); if (mi) items.push((p || 0) + ':' + mi[1] + (mi[2] ? '-' + mi[2] : '')); if (RE_NEW.test(r.o) && mc) r.newPara = p; }
     }
     a.frags = frags; a.paras = [...paras]; a.items = items;
