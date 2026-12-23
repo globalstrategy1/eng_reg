@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('site/workflow.js','utf8');
+const glossarySource = source.slice(source.indexOf('function relatedTerms'),source.indexOf('// ---------- diff'));
+const HG = JSON.parse(fs.readFileSync('site/aoi_glossary.json'));
+const term = HG.find(g => g.ko === '매출' && g.regs.includes('코스닥시장 상장규정'));
+const decisions = {};
+const select = new Function('A', glossarySource + '\nreturn glossary;')({ HG, dec: () => decisions });
+const match = (koNew, reg='코스닥시장 상장규정') => select([{koNew}],reg);
+assert.equal(match('매출을 한다.'),'(해당 확정 용어 없음)');
+decisions[term.id] = {status:'accept',choice:'secondary offering'};
+assert.equal(match('매출을 한다.'),'- 매출 → secondary offering');
+assert.equal(match('매출액과 연매출을 계산한다.'),'(해당 확정 용어 없음)');
+assert.equal(match('매출을 한다.','무관한 규정'),'(해당 확정 용어 없음)');
+decisions[term.id].status='hold';
+assert.equal(match('매출을 한다.'),'(해당 확정 용어 없음)');

@@ -47,9 +47,27 @@ async function effective(no) {
   for (const [id, v] of Object.entries(o)) m[id] = { ...(m[id] || { id }), kt: v.kt ?? (m[id] || {}).kt, ko: v.ko ?? '', en: v.en ?? '', et: v.et ?? (m[id] || {}).et, del: !!v.del };
   return { reg: b, arts: Object.values(m).sort((x, y) => cmpId(x.id, y.id)) };
 }
-function glossary() {
-  const dec = A.dec();
-  return A.G.map(g => { const d = dec[g.id]; const en = d && d.status === 'accept' && d.choice ? d.choice : g.rec; return `- ${g.ko} → ${en}`; }).join('\n');
+function relatedTerms(articles, regulation) {
+  const decisions = A.dec();
+  const passages = articles.filter(a => a.change !== 'deleted').flatMap(a =>
+    [a.kt, a.koNew, ...(a.koFrag || []), ...(a.sinRows || []).map(r => r.n)]
+      .filter(Boolean).map(t => t.normalize('NFC')));
+  const selected = [];
+  for (const term of A.HG || []) {
+    const decision = decisions[term.id];
+    if (decision?.status !== 'accept' || !decision.choice?.trim()) continue;
+    const scopes = (term.regs || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (scopes.length && !scopes.includes(regulation)) continue;
+    const words = term.ko.trim().normalize('NFC').split(/\s+/);
+    const literal = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[ \\t]*');
+    const pattern = new RegExp('(?<![\\p{L}\\p{N}])' + literal +
+      '(?:으로부터|에게서|에서|으로|부터|까지|에게|처럼|보다|에는|에도|으로는|와의|과의|은|는|이|가|을|를|의|에|로|와|과|도|만)?(?![\\p{L}\\p{N}])', 'u');
+    if (passages.some(p => pattern.test(p))) selected.push({...term, target: decision.choice.trim()});
+  }
+  return selected;
+}
+function glossary(articles, regulation) {
+  return relatedTerms(articles, regulation).map(g => `- ${g.ko} → ${g.target}`).join('\n') || '(해당 확정 용어 없음)';
 }
 
 // ---------- diff (word level) ----------
@@ -101,7 +119,7 @@ async function draft(uid, a) {
   const s = await claude.use('sample');
   if (!s) { A.toast('이 화면에서는 가번역을 생성할 수 없습니다'); return false; }
   const u = updates[uid];
-  const prompt = `${cfgRules}\n\n## 용어집\n${glossary()}\n\n## 작업\n규정: ${u.regKo} (${u.regEn})\n조문: ${artLabel(a.id)} (${enLabel(a.id)}), 변경 구분: ${CH[a.change]}\n\n### 국문 (개정 전)\n${a.koOld || '(없음: 신설 조문)'}\n\n### 국문 (개정 후)\n${a.koNew}\n\n### 기존 영문 번역\n${a.et ? enLabel(a.id) + '. ' + a.et + '\n' : ''}${a.enOld || '(없음)'}\n\n위 규칙에 따라 개정 후 국문의 영문 번역을 만들어라. 기존 영문 번역에서 국문이 바뀌지 않은 부분은 그대로 유지한다. JSON 하나로만 답하라: {"title": "영문 조 제목(§ 번호 제외)", "text": "영문 본문"}`;
+  const prompt = `${cfgRules}\n\n## 이 조문에 적용할 확정 용어집\n${glossary([a], u.regKo)}\n\n## 작업\n규정: ${u.regKo} (${u.regEn})\n조문: ${artLabel(a.id)} (${enLabel(a.id)}), 변경 구분: ${CH[a.change]}\n\n### 국문 (개정 전)\n${a.koOld || '(없음: 신설 조문)'}\n\n### 국문 (개정 후)\n${a.koNew}\n\n### 기존 영문 번역\n${a.et ? enLabel(a.id) + '. ' + a.et + '\n' : ''}${a.enOld || '(없음)'}\n\n위 규칙에 따라 개정 후 국문의 영문 번역을 만들어라. 기존 영문 번역에서 국문이 바뀌지 않은 부분은 그대로 유지한다. JSON 하나로만 답하라: {"title": "영문 조 제목(§ 번호 제외)", "text": "영문 본문"}`;
   try {
     const r = await s.json(prompt, { modelTier: 'default', cache: false });
     if (!r || typeof r.text !== 'string') throw { code: 'invalid_json' };
@@ -122,7 +140,7 @@ async function save(filename, data) {
 function caseArts() { return Object.values(arts).sort((x, y) => cmpId(x.id, y.id)); }
 async function exportBrief(uid) {
   const u = updates[uid], list = caseArts();
-  let md = `# 번역 의뢰서: ${u.regKo}\n\n- 영문 명칭: ${u.regEn}\n- 국문 개정일: ${u.koDate || '-'}${u.startDate ? ` (시행 ${u.startDate})` : ''}\n- 변경 조문: 신설 ${u.counts.new} · 개정 ${u.counts.modified} · 삭제 ${u.counts.deleted}\n- 번역 담당: ${u.translator || '-'}\n- 기한: ${u.due || '-'}${(u.byul || []).length ? `\n\n## 번역할 별표\n\n${u.byul.map(x => `- ${x.label.split('<')[0].trim()} (${CH[x.change] || ''})`).join('\n')}` : ''}\n\n## 번역 규칙\n\n${cfgRules.replace(/^# .*\n/, '')}\n\n## 용어집\n\n${glossary()}\n\n## 조문\n`;
+  let md = `# 번역 의뢰서: ${u.regKo}\n\n- 영문 명칭: ${u.regEn}\n- 국문 개정일: ${u.koDate || '-'}${u.startDate ? ` (시행 ${u.startDate})` : ''}\n- 변경 조문: 신설 ${u.counts.new} · 개정 ${u.counts.modified} · 삭제 ${u.counts.deleted}\n- 번역 담당: ${u.translator || '-'}\n- 기한: ${u.due || '-'}${(u.byul || []).length ? `\n\n## 번역할 별표\n\n${u.byul.map(x => `- ${x.label.split('<')[0].trim()} (${CH[x.change] || ''})`).join('\n')}` : ''}\n\n## 번역 규칙\n\n${cfgRules.replace(/^# .*\n/, '')}\n\n## 이 조문에 적용할 확정 용어집\n\n${glossary(list, u.regKo)}\n\n## 조문\n`;
   for (const a of list) {
     md += `\n### ${artLabel(a.id)}${a.kt ? `(${a.kt})` : ''} · ${CH[a.change]}\n\n**국문 (개정 후)**\n\n${a.koNew || '-'}\n\n**국문 (개정 전)**\n\n${a.koOld || '(없음)'}\n\n**기존 영문**\n\n${a.et ? enLabel(a.id) + '. ' + a.et + '\n\n' : ''}${a.enOld || '(없음)'}\n\n**가번역**\n\n${a.draftTitle ? enLabel(a.id) + '. ' + a.draftTitle + '\n\n' : ''}${a.draft || '(아직 없음)'}\n`;
   }
@@ -235,7 +253,7 @@ function codeOf(msg) {
 }
 function kw(g) { return g.ko.replace(/\s*\(.*$/, '').replace(/\(.*$/, '').trim(); }
 
-function analyze(a) {
+function analyze(a, regulation) {
   const iss = [], v = a.vendorText || '', ko = a.koNew || '', base = a.change === 'modified' ? (a.enOld || '') : '';
   const add = (lv, msg) => iss.push({ lv, msg, code: codeOf(msg) });
   const res = { iss, ins: null };
@@ -299,10 +317,8 @@ function analyze(a) {
   const ks = (ko.match(/^\d+(?:의\d+)?\.\s/gm) || []).length, es = (v.match(/^\s*\d+(?:-\d+)?\.\s/gm) || []).length;
   if (ks && es !== ks) add('하', `호 개수가 다릅니다: 국문 ${ks}개, 영문 ${es}개`);
   // glossary
-  const dec = A.dec();
-  for (const g of A.G) {
-    const w = kw(g); if (!w || !ko.includes(w)) continue;
-    const d = dec[g.id], target = d && d.status === 'accept' && d.choice ? d.choice : g.rec;
+  for (const g of relatedTerms([a], regulation)) {
+    const target = g.target;
     for (const x of g.vars.filter(z => z.avoid && !/\(단독\)/.test(z.v))) {
       const term = x.v.replace(/\s*\(.*\)$/, '');
       if (target.toLowerCase().includes(term.toLowerCase())) continue;
@@ -437,7 +453,7 @@ function hlCheck(v, base, hlFlat, add) {
   return ins;
 }
 
-function analyzeSin(a) {
+function analyzeSin(a, regulation) {
   const iss = [], add = (lv, msg) => iss.push({ lv, msg, code: codeOf(msg) }), res = { iss, ins: null };
   const v = a.vendorText || '', base = a.enOld || '', F = (a.koFrag || []).join('\n');
   if (a.change === 'deleted') { if (v && !/Deleted/i.test(v)) add('중', '국문은 삭제됐는데 번역본에 내용이 남아 있습니다 ([Deleted on …]로 표기)'); return res; }
@@ -473,10 +489,8 @@ function analyzeSin(a) {
   for (const key of ['ge', 'le']) { e[key] = cnt(EN_PAT[key], vv); vv = vv.replace(EN_PAT[key], ' '); }
   for (const key of ['gt', 'lt']) e[key] = cnt(EN_PAT[key], vv);
   for (const [i, x] of [['ge', 'gt'], ['gt', 'ge'], ['le', 'lt'], ['lt', 'le']]) if (k[i] && e[x] && !e[i]) add('상', `개정 부분의 "${LBL[i]}"이 영문에서 "${LBL[x]}" 계열(${ENL[x]})로 옮겨진 것으로 보입니다. "${ENL[i]}"로 옮겨야 합니다`);
-  const dec = A.dec();
-  for (const g of A.G) {
-    const w = kw(g); if (!w || !F.includes(w)) continue;
-    const d = dec[g.id], target = d && d.status === 'accept' && d.choice ? d.choice : g.rec;
+  for (const g of relatedTerms([a], regulation)) {
+    const target = g.target;
     for (const x of g.vars.filter(z => z.avoid && !/\(단독\)/.test(z.v))) { const term = x.v.replace(/\s*\(.*\)$/, ''); if (target.toLowerCase().includes(term.toLowerCase())) continue; if (new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(changed)) add(g.pri === '상' ? '상' : '중', `용어: "${g.ko}"는 "${target}"로 통일합니다 (번역본: "${term}")`); }
   }
   for (const m of v.matchAll(/\ba (ETNs?|ELWs?|ETFs?|(?!one\b|once\b)[aeio][a-z]{3,})\b/g)) add('하', `관사: "a ${m[1]}" → "an ${m[1]}"`);
@@ -485,7 +499,7 @@ function analyzeSin(a) {
   if (/\[\$\s?\d/.test(v)) add('하', '"$" 기호를 "§"로 고쳐야 합니다');
   return res;
 }
-const analyzeAny = a => a.koFrag ? analyzeSin(a) : analyze(a);
+const analyzeAny = (a, reg) => a.koFrag ? analyzeSin(a, reg) : analyze(a, reg);
 
 // ---------- AI review ----------
 // 2단계: ① 검토 → ② 다른 검토자 입장에서 자체 재검토(지적 철회·수정·추가).
@@ -570,8 +584,8 @@ function aiTarget(u, a, ctx) {
   return `## 번역 규칙
 ${cfgRules}
 
-## 용어집
-${glossary()}
+## 이 조문에 적용할 확정 용어집
+${glossary([a], u.regKo)}
 
 ## 오류 분류표 (type에 코드로 적음. 판정이 겹치면 F → B → D1 → C → A → D2 → E 순서로 하나만)
 ${TAX_LEGEND}
@@ -755,7 +769,7 @@ async function startVerify() {
 // ---------- brief .docx ----------
 async function exportBriefDocx(uid) {
   const u = updates[uid], list = caseArts();
-  const gl = glossary().split('\n').map(l => l.replace(/^- /, '').split(' → '));
+  const gl = relatedTerms(list, u.regKo).map(g => [g.ko, g.target]);
   const b = [{ h: 1, text: `번역 의뢰서: ${u.regKo}` },
     { p: `영문 명칭: ${u.regEn}\n국문 개정일: ${u.koDate || '-'}${u.startDate ? ` (시행 ${u.startDate})` : ''}\n변경 조문: 신설 ${u.counts.new} · 개정 ${u.counts.modified} · 삭제 ${u.counts.deleted}\n번역 담당: ${u.translator || '-'}\n회신 기한: ${u.due || '-'}` },
     ...((u.byul || []).length ? [{ h: 2, text: '번역할 별표' }, ...u.byul.map(x => ({ li: `${x.label.split('<')[0].trim()} (${CH[x.change] || ''})` })), { note: '별표 원문은 KRX 법무포털의 해당 규정 화면에서 내려받을 수 있습니다.' }] : []),
@@ -831,7 +845,7 @@ ${(() => {
     card(3, '완료', '최종 번역으로 업로드용 영문 전문 만들기', `<button class="btn primary" data-act=full-html>영문 전문 내려받기 (.html)</button> <button class=lnk data-act=full-md>.md</button>`) +
   `</div>`;
 })()}`;
-  const AN = Object.fromEntries(list.map(a => [a.id, analyzeAny(a)]));
+  const AN = Object.fromEntries(list.map(a => [a.id, analyzeAny(a, u.regKo)]));
   if (list.some(a => a.vendorText) || (u.vendorMissing || []).length) {
     const all = list.flatMap(a => AN[a.id].iss), c = sevCount(all);
     h += `<div class=chk-panel><div class=chk-h><b>번역본 정합성 검토</b><span class=meta>${esc(u.vendorFile || '')}${u.vendorAt ? ' · ' + esc(new Date(u.vendorAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : ''}</span></div>
@@ -847,6 +861,7 @@ ${(u.vendorExtra || []).length ? `<p class=meta>사례에 없는 조문이 번�
     const dEl = a.change === 'deleted';
     h += `<article class=art id="art-${esc(a.id)}">
 <div class=arth><b>${esc(artLabel(a.id))}${a.kt ? `(${esc(a.kt)})` : ''}</b><span class="chg ${a.change}">${CH[a.change]}</span>${a.aiText ? `<span class=chk>${a.aiText === 'koNew' ? '개정 후' : '개정 전'} 국문은 AI 재구성 · 원문 확인</span>` : ''}${a.review === 'ok' ? '<span class=rok>검수 OK</span>' : a.review === 'fix' ? '<span class=rfix>수정 필요</span>' : ''}</div>
+<details><summary>이 조문에 적용할 확정 용어</summary><pre>${esc(glossary([a], u.regKo))}</pre></details>
 <div class=cols>
 <div class=col>${a.sinRows ? `<div class=lb2>국문 신·구조문 (<mark class=kchg>바뀐 부분</mark>)</div>${sinHtml(a.sinRows)}` : `<div class=lb2>국문 변경 (<del>삭제</del> <ins>추가</ins>)</div><div class=dif>${a.change === 'new' ? `<ins>${esc(a.koNew).replace(/\n/g, '<br>')}</ins>` : diff(a.koOld, a.koNew)}</div>`}
 ${a.enOld ? `<details><summary>기존 영문 ${esc(enLabel(a.id))}${a.et ? '. ' + esc(a.et) : ''}</summary><div class=old>${esc(a.enOld).replace(/\n/g, '<br>')}</div></details>` : '<div class=meta>기존 영문 없음</div>'}</div>
