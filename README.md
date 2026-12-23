@@ -39,7 +39,7 @@ Claude에게 "아티팩트 바뀐 부분을 globalregulation에 반영해 줘"�
                                 ├─ DynamoDB krx-docs  (결정·사례·조문·반영본·작업 결과)
                                 └─ Lambda krx-update-detector 호출 (비동기)
 EventBridge Scheduler krx-monthly-update-check ──▶ Lambda krx-update-detector       ← lambda/detector/
-   (매월 1~10일 09:00 KST에 깨우고, 그달 첫 영업일에만 실제 확인)
+   (매월 1~10일 07:30 KST에 깨우고, 그달 첫 영업일에만 실제 확인)
         ├─ KRX 법무포털(rule.krx.co.kr) 최근 제·개정 목록 → 대상 44개 규정 대조 → 사례 생성
         ├─ 별표만 바뀐 개정은 "번역할 별표"만 표시
         └─ Claude Opus 5.5(키는 SSM /krx/anthropic-api-key)로 개정 요약
@@ -93,7 +93,7 @@ Claude Console에서 키를 발급하고 AWS Systems Manager → Parameter Store
 첫 영업일 판정은 `holidays` 라이브러리의 한국 공휴일(음력·대체공휴일 포함)과 5월 1일을 씁니다. 갑자기 지정된 임시공휴일은 Lambda `krx-update-detector` → 구성 → 환경 변수 `EXTRA_HOLIDAYS`에 `2027-06-03,2027-10-11`처럼 넣습니다.
 
 ### 예약 시간 바꾸기
-EventBridge Scheduler → `krx-monthly-update-check` (현재 `cron(0 9 1-10 * ? *)`, Asia/Seoul).
+EventBridge Scheduler → `krx-monthly-update-check` (현재 `cron(30 7 1-10 * ? *)`, Asia/Seoul).
 
 ## 비용·주의
 - AWS 사용료는 AWS Billing에서, Claude API 사용료는 Claude Console에서 확인하세요.

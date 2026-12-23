@@ -342,6 +342,29 @@ def first_business_day(year, month):
     return day
 
 
+def monthly_email(recent, period):
+    rows = sorted((r for r in recent if r["promuldt"].startswith(period + "-")),
+                  key=lambda r: (r["promuldt"], r["title"]))
+    if not rows or not dt.time(7, 30) <= dt.datetime.now(KST).time() < dt.time(8, 29):
+        return
+    from botocore.config import Config
+    client = boto3.client("sns", config=Config(connect_timeout=3, read_timeout=5,
+                                               retries={"total_max_attempts": 1}))
+    key = {"coll": "monthlyMail", "id": period}
+    try:
+        DDB.put_item(Item={**key, "status": "sending"}, ConditionExpression="attribute_not_exists(id)")
+    except DDB.meta.client.exceptions.ConditionalCheckFailedException:
+        return
+    lines = [f"{r['promuldt']}  {r['revcd']}  {r['title']}" for r in rows]
+    if dt.datetime.now(KST).time() >= dt.time(8, 29):
+        DDB.put_item(Item={**key, "status": "deadline"})
+        return
+    response = client.publish(TopicArn=os.environ["ALERT_TOPIC"],
+                              Subject=f"[KRX] {period} 규정 변경 {len(rows)}건",
+                              Message="\n".join(lines + ["", PORTAL + "/out/regulation/regulationMain.do"]))
+    DDB.put_item(Item={**key, "status": "submitted", "messageId": response["MessageId"]})
+
+
 # ---------- main ----------
 def handler(event, context):
     AI_LOG.clear()
@@ -383,7 +406,10 @@ def handler(event, context):
         fb = first_business_day(y, m)
         return {"date": event["checkDate"], "firstBusinessDay": fb.isoformat(), "wouldRun": fb == dt.date(y, m, d)}
     if event.get("trigger") == "schedule":
-        today = dt.datetime.now(KST).date()
+        scheduled_now = dt.datetime.now(KST)
+        if not dt.time(7, 30) <= scheduled_now.time() < dt.time(8, 30):
+            return {"skipped": True, "reason": "outside_scheduled_hours"}
+        today = scheduled_now.date()
         fb = first_business_day(today.year, today.month)
         if today != fb:
             return {"skipped": True, "today": today.isoformat(), "firstBusinessDay": fb.isoformat()}
@@ -426,6 +452,11 @@ def handler(event, context):
     known_books = {u.get("bookid") for u in updates.values() if u.get("bookid")}
     portal = Portal()
     recent = portal.recent()
+    if event.get("trigger") == "schedule" and not dry:
+        try:
+            monthly_email(recent, period)
+        except Exception as exc:
+            print("Monthly email submission requires review:", type(exc).__name__)
     key = _param(CLAUDE_PARAM)
     checked, found, notes, created = 0, 0, [], []
     resummarized = 0

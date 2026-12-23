@@ -121,6 +121,9 @@ Resources:
                 Action: s3:DeleteObject
                 Resource: !Sub '${SiteBucket.Arn}/uploads/*'
               - Effect: Allow
+                Action: sns:Publish
+                Resource: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${Prefix}-monthly-regulation-alerts'
+              - Effect: Allow
                 Action: ssm:GetParameter
                 Resource:
                   - !Sub 'arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Prefix}/anthropic-api-key'
@@ -154,6 +157,7 @@ Resources:
         Variables:
           TABLE_NAME: !Ref Table
           BUCKET: !Ref SiteBucket
+          ALERT_TOPIC: !Sub 'arn:aws:sns:${AWS::Region}:${AWS::AccountId}:${Prefix}-monthly-regulation-alerts'
           CLAUDE_MODEL: !Ref ClaudeModel
           CLAUDE_PARAM: !Sub '/${Prefix}/anthropic-api-key'
 
@@ -312,7 +316,7 @@ Resources:
               - EventType: viewer-request
                 FunctionARN: !GetAtt BasicAuthFn.FunctionMetadata.FunctionARN
 
-  # ---------- monthly update check (매월 1~10일 09:00 KST, 첫 영업일에만 실제 확인) ----------
+  # ---------- monthly update check (매월 1~10일 07:30 KST, 첫 영업일에만 실제 확인) ----------
   SchedulerRole:
     Type: AWS::IAM::Role
     Properties:
@@ -337,13 +341,14 @@ Resources:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: !Sub '${Prefix}-monthly-update-check'
-      ScheduleExpression: cron(0 9 1-10 * ? *)
+      ScheduleExpression: cron(30 7 1-10 * ? *)
       ScheduleExpressionTimezone: Asia/Seoul
       FlexibleTimeWindow: { Mode: 'OFF' }
       State: ENABLED
       Target:
         Arn: !GetAtt DetectorFn.Arn
         RoleArn: !GetAtt SchedulerRole.Arn
+        RetryPolicy: { MaximumEventAgeInSeconds: 1800, MaximumRetryAttempts: 2 }
         Input: '{"trigger": "schedule"}'
 
 Outputs:
