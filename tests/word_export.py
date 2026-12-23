@@ -126,6 +126,19 @@ def test_word():
           if(single.applied!==1||conflict.pending!==2) throw Error(JSON.stringify({single,conflict}));
           return {single,conflict};
         }"""))
+        dec['aoi11-339']={'status':'accept','final':''}
+        p.select_option('#fin-reg','11')
+        assert 'Word 반영 확인 1건' in wait()
+        p.select_option('#fin-mode','final')
+        with p.expect_download(timeout=60000) as dl:
+            p.click('#fin-docx')
+        saved=paragraphs(dl.value.path())
+        original=paragraphs(SITE/'templates/11.docx')
+        changes=[(before,after) for before,after in zip(original,saved) if before!=after]
+        assert len(saved)==len(original) and changes==[
+            ('Sales amount','Market capitalization'),
+            ('From January 1, 2026 to June 31, 2026','From January 1, 2026 to June 30, 2026'),
+            ('From July 1, 2027 to June 30, 2027','From July 1, 2026 to June 30, 2027')], changes[:5]
         b.close()
 
 if __name__=='__main__':

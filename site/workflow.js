@@ -499,7 +499,83 @@ function analyzeSin(a, regulation) {
   if (/\[\$\s?\d/.test(v)) add('하', '"$" 기호를 "§"로 고쳐야 합니다');
   return res;
 }
-const analyzeAny = (a, reg) => a.koFrag ? analyzeSin(a, reg) : analyze(a, reg);
+function factChecks(a) {
+  const issues = [], seen = new Set();
+  function warn(msg, lv='중') {
+    if (!seen.has(msg)) issues.push({lv, msg, code:msg.includes('법률 표현') ? 'A6' : 'A2'});
+    seen.add(msg);
+  }
+  const en = a.vendorText || '';
+  if (!en || a.change === 'deleted') return issues;
+  const ko = a.koNew || (a.koFrag || []).join('\n');
+  const months = MON.map(m => m + '|' + m.slice(0,3) + '\\.?').join('|');
+  const pattern = new RegExp('\\b(' + months + ')\\s+(\\d{1,2}),?\\s+(\\d{4})\\b','gi');
+  const dates = [];
+  function date(y,m,d,label) {
+    const value = new Date(Date.UTC(y,m-1,d));
+    if (value.getUTCFullYear() !== y || value.getUTCMonth()+1 !== m || value.getUTCDate() !== d) {
+      warn('존재하지 않는 날짜: ' + label,'상'); return null;
+    }
+    return value.getTime();
+  }
+  for (const hit of en.matchAll(pattern)) {
+    const month = MON.findIndex(m => m.slice(0,3).toLowerCase() === hit[1].slice(0,3).toLowerCase())+1;
+    dates.push({start:hit.index,end:hit.index+hit[0].length,value:date(+hit[3],month,+hit[2],hit[0]),label:hit[0]});
+  }
+  for (const hit of en.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) {
+    dates.push({start:hit.index,end:hit.index+hit[0].length,value:date(+hit[1],+hit[2],+hit[3],hit[0]),label:hit[0]});
+  }
+  dates.sort((a,b)=>a.start-b.start);
+  dates.forEach((d,i) => {
+    const prev=dates[i-1];
+    if (prev && prev.value !== null && d.value !== null && prev.value>d.value &&
+        /^\s*(?:to|through|until|[-–—~])\s*$/i.test(en.slice(prev.end,d.start)))
+      warn('기간의 시작일이 종료일보다 늦습니다: '+prev.label+' → '+d.label,'상');
+  });
+  const dateCounts=new Map();
+  for (const hit of ko.matchAll(/(\d{4})\s*(?:년|\.)\s*(\d{1,2})\s*(?:월|\.)\s*(\d{1,2})(?:\s*일|\.)/g)) {
+    const value=date(+hit[1],+hit[2],+hit[3],hit[0]);
+    if (value === null) continue;
+    const count=(dateCounts.get(value)||0)+1;
+    dateCounts.set(value,count);
+    if (dates.filter(d=>d.value===value).length<count) warn('국문 날짜의 영문 표기·등장 횟수 확인: '+hit[0]);
+  }
+  const scales = {trillion:1e12,billion:1e9,million:1e6,thousand:1e3};
+  const amounts = new Set();
+  for (const hit of en.matchAll(/(?:\b(KRW|won)\s*|₩\s*)([\d,]+(?:\.\d+)?)\s*(trillion|billion|million|thousand)?\b|\b([\d,]+(?:\.\d+)?)\s*(trillion|billion|million|thousand)?\s*(?:won|KRW)\b/gi))
+    amounts.add(Number((hit[2]||hit[4]).replaceAll(',',''))*(scales[(hit[3]||hit[5]||'').toLowerCase()]||1));
+  for (const hit of ko.matchAll(/[\d,]+(?:\.\d+)?(?:\s*[조억만천]\s*[\d,]+(?:\.\d+)?)*\s*[조억만천]?\s*원/g)) {
+    const units={'조':1e12,'억':1e8,'만':1e4,'천':1e3};
+    const value=[...hit[0].matchAll(/([\d,]+(?:\.\d+)?)\s*([조억만천])?/g)].reduce((sum,x)=>sum+Number(x[1].replaceAll(',',''))*(units[x[2]]||1),0);
+    if (!amounts.has(value)) warn('원화 금액 또는 통화 표기 확인: '+hit[0].trim()+' = KRW '+value.toLocaleString('en-US'));
+  }
+  const duties = [
+    [/하여야\s*한다|해야\s*한다/, /\b(?:shall(?!\s+not)|must(?!\s+not)|(?:is|are) required to)\b/i,'의무'],
+    [/할\s*수\s*있다/, /\b(?:may|can|(?:is|are) permitted to)\b/i,'재량'],
+    [/하여서는\s*(?:아니\s*된다|안\s*된다)|할\s*수\s*없다/, /\b(?:shall not|must not|may not|cannot|prohibited|not permitted)\b/i,'금지·불가']
+  ];
+  function checkDuties(sourceText, english, where) {
+    for (const [source,target,label] of duties) {
+      const match=sourceText.match(source);
+      if (match && !target.test(english)) warn(where+'법률 표현 대조 필요 ('+label+'): '+match[0]);
+    }
+  }
+  checkDuties(ko,en,'');
+  const englishParas=paraMap(en);
+  for (const part of ko.matchAll(/(?:^|\n)\s*([①-⑳])([^①-⑳]*)/g)) {
+    const n=CIRC.indexOf(part[1])+1;
+    if (englishParas[n]) checkDuties(part[2],englishParas[n],'제'+n+'항 ');
+  }
+  return issues;
+}
+
+function analyzeAny(a, reg) {
+  const result = a.koFrag ? analyzeSin(a, reg) : analyze(a, reg);
+  const target = a.final || a.vendorText || a.draft || '';
+  const label = a.final ? '최종 번역' : a.vendorText ? '업체 번역' : '가번역';
+  result.iss.push(...factChecks({...a, vendorText:target}).map(x=>({...x,msg:label+' · '+x.msg})));
+  return result;
+}
 
 // ---------- AI review ----------
 // 2단계: ① 검토 → ② 다른 검토자 입장에서 자체 재검토(지적 철회·수정·추가).
@@ -1027,15 +1103,18 @@ async function gapCase(no) {
 }
 async function finish(uid, confirmed) {
   const u = updates[uid], list = caseArts();
-  const missing = list.filter(a => a.change !== 'deleted' && !a.final && !a.draft).length, unrev = list.filter(a => a.review !== 'ok').length;
+  const incomplete = list.filter(a => a.review !== 'ok' || (a.change !== 'deleted' && !a.final?.trim()));
+  if (incomplete.length) {
+    A.toast('최종 번역 입력 및 검수 OK 필요: ' + incomplete.map(a=>artLabel(a.id)).join(', ')); return;
+  }
   if (!confirmed) {
     const box = document.createElement('div'); box.className = 'confirm';
-    box.innerHTML = `<b>업로드 완료로 넘길까요?</b><p>${missing ? `번역이 없는 조문 ${missing}개, ` : ''}${unrev ? `검수 OK가 아닌 조문 ${unrev}개가 있습니다. ` : '모든 조문이 검수 OK입니다. '}완료하면 이 사례의 최종 번역(없으면 가번역)이 다음 개정 비교의 기준이 됩니다.</p><button class="btn primary" data-act=finish-yes>업로드 완료</button> <button class=btn data-act=finish-no>취소</button>`;
+    box.innerHTML = `<b>업로드 완료로 넘길까요?</b><p>검수 OK한 최종 번역을 다음 개정의 비교 기준으로 저장합니다.</p><button class="btn primary" data-act=finish-yes>업로드 완료</button> <button class=btn data-act=finish-no>취소</button>`;
     const nx = document.querySelector('.wfnext') || document.querySelector('.steps'); nx.after(box); box.scrollIntoView({ block: 'center' }); return;
   }
   for (const a of list) {
     const body = a.change === 'deleted' ? { ko: a.koNew || '삭제', kt: a.kt || '', en: '', et: `[Deleted on ${u.koDate}]`, del: true } : { ko: a.koNew, kt: a.kt || '', en: a.final || a.draft || '', et: a.finalTitle || a.draftTitle || a.et || '', del: false };
-    if (!(await write(`current/${u.no}/articles/${a.id}`, { ...body, koDate: u.koDate, upd: uid, at: new Date().toISOString() }))) return;
+    if (!(await write(`current/${u.no}/articles/${a.id}`, { ...body, ...(a.id.startsWith('add-') ? {enOld:a.enOld || ''} : {}), koDate: u.koDate, upd: uid, at: new Date().toISOString() }))) return;
   }
   if (u.bookid) await write('current/' + u.no, { bookid: u.bookid, koDate: u.koDate, upd: uid, at: new Date().toISOString() });
   await write('updates/' + uid, { status: 'done', doneAt: new Date().toISOString(), doneBy: A.me || null }, true);

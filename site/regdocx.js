@@ -124,7 +124,7 @@
     }
     function range(h, nodes) {                                   // nodes after the heading up to the next heading / chapter / addenda
       const out = []; let i = nodes.indexOf(h) + 1;
-      for (; i < nodes.length; i++) { const n = nodes[i]; if (n.localName === 'p') { const t = ptext(n).trim(); if (HEAD.test(t) || ADD.test(t) || BREAK.test(t) || /^Heading1$/i.test(styleOf(n))) break; } out.push(n); }
+      for (; i < nodes.length; i++) { const n = nodes[i]; if (n.localName === 'p') { const t = ptext(n).trim(); if (/^\(Regulation No\.\s*\d+\s*\//i.test(t) || HEAD.test(t) || ADD.test(t) || BREAK.test(t) || /^Heading1$/i.test(styleOf(n))) break; } out.push(n); }
       return out;
     }
     const notesPara = (ref, lines) => { const p = cloneShell(doc, ref, true); setText(doc, p, lines.join(' / '), true, 3); return p; };
@@ -143,6 +143,33 @@
     }
     let { H, nodes } = index();
     for (const it of plan) {
+      if (it.id.startsWith('add-')) {
+        // An addendum article must have one exact regulation-number and article-number anchor.
+        const [, number, ...parts] = it.id.split('-');
+        const article=parts.join('-'), matches=[];
+        let inAddendum=false, active='';
+        for (const node of nodes) {
+          if (node.localName!=='p') continue;
+          const t=ptext(node).trim();
+          if (ADD.test(t)) {inAddendum=true;active='';}
+          if (!inAddendum) continue;
+          const reg=t.match(/^\(Regulation No\.\s*(\d+)\s*\//i);
+          if (reg) active=reg[1];
+          if (active===number && t.match(HEAD)?.[1]===article) matches.push(node);
+        }
+        if (matches.length!==1) {stats.missing.push(it.id); continue;}
+        const heading=matches[0];
+        const lines=range(heading,nodes).flatMap(n=>n.localName==='p'?[n]:[...n.getElementsByTagNameNS(W,'p')]).filter(p=>ptext(p).trim());
+        const next=(it.newLines||[]).filter(x=>x.trim());
+        const prior=(it.oldLines||[]).filter(x=>x.trim());
+        const aligned=values=>values.length===lines.length && lines.every((p,i)=>norm(ptext(p))===norm(values[i]));
+        if (it.kind==='deleted' || (!aligned(next) && !(aligned(prior) && next.length===prior.length))) {
+          stats.missing.push(it.id); continue;
+        }
+        lines.forEach((p,i)=>{if(norm(ptext(p))!==norm(next[i])) setText(doc,p,next[i],review);});
+        if (it.title) setText(doc,heading,'§'+article+'. '+it.title,review);
+        stats.edited++; continue;
+      }
       const h = H[it.id];
       if (it.kind === 'new' && !h) {                             // insert after the previous article present in the document
         const ids = Object.keys(H).sort((a, b) => { const x = a.split('-').map(Number), y = b.split('-').map(Number); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); });
@@ -164,11 +191,11 @@
       if (!it.newLines) { stats.edited++; continue; } // title only
       // line-level edit (amendment text)
       const oldK = it.oldLines.map(key), newK = it.newLines.map(key), ops = lcs(oldK, newK);
-      const paras = rng.filter(n => n.localName === 'p'), used = new Set();
+      const paras = rng.flatMap(n => n.localName === 'p' ? [n] : [...n.getElementsByTagNameNS(W,'p')]), used = new Set();
       const findPara = line => { const k = key(line); return paras.find(p => !used.has(p) && (key(ptext(p)) === k || norm(ptext(p)) === norm(line))); };
       let ok = true, k = 0, edits = [];
       while (k < ops.length) {
-        if (ops[k][0] === '=') { const p = findPara(it.oldLines[ops[k][1]]); if (p) used.add(p); if (it.newLines[ops[k][2]].match(/[\u0001-\u0004]/)) { if (p) edits.push([p, it.oldLines[ops[k][1]], it.newLines[ops[k][2]]]); else ok = false; } k++; continue; }
+        if (ops[k][0] === '=') { const p = findPara(it.oldLines[ops[k][1]]); if (p) used.add(p); else if (it.oldLines[ops[k][1]].trim()) ok = false; if (it.newLines[ops[k][2]].match(/[\u0001-\u0004]/)) { if (p) edits.push([p, it.oldLines[ops[k][1]], it.newLines[ops[k][2]]]); else ok = false; } k++; continue; }
         const dels = [], adds = []; while (k < ops.length && ops[k][0] !== '=') { if (ops[k][0] === '-') dels.push(ops[k][1]); else adds.push(ops[k][2]); k++; }
         if (dels.length !== adds.length) { ok = false; break; }
         dels.forEach((di, x) => { const p = findPara(it.oldLines[di]); if (!p) ok = false; else { used.add(p); edits.push([p, it.oldLines[di], it.newLines[adds[x]]]); } });
@@ -177,7 +204,8 @@
       if (ok) {
         for (const [p, ol, nl] of edits) setText(doc, p, fitLine(ptext(p), hasNum(p), ol, nl), review, review ? 1 : 0);
         stats.edited++;
-      } else { rebuild(h, rng, it.newLines, null); stats.rebuilt++; }
+      } else if (rng.some(n=>n.localName==='tbl')) { stats.missing.push(it.id); }
+      else { rebuild(h, rng, it.newLines, null); stats.rebuilt++; }
       ({ H, nodes } = index());
     }
     stats.cover = coverDates(doc, body, opts.amendDates, review);

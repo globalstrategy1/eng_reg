@@ -44,11 +44,17 @@
     return [pos[i], pos[i+key.length-1]+1];
   }
   function scopes(lines) {
-    let article='', add=false;
+    let article='', add=false, number='';
     return lines.map(t => {
       if (/\t\s*\d+\s*$/.test(t)) return '목차';
-      if (/^\s*ADDEND(?:A|UM)\b/i.test(t)) add=true;
-      if (add) return '부칙';
+      if (/^\s*(?:ADDEND(?:A|UM)|SUPPLEMENTARY PROVISIONS)\b/i.test(t)) {add=true; number=''; article='';}
+      if (add) {
+        const reg=t.match(/^\s*\(Regulation No\.\s*(\d+)\s*\//i);
+        if (reg) { number=reg[1]; article=''; }
+        const h=t.match(/^\s*§\s*(\d+(?:-\d+)?)\s*\./);
+        if (h) article=h[1];
+        return '부칙/'+number+'/'+article;
+      }
       const head=t.match(/^\s*§\s*(\d+(?:-\d+)?)\s*\./);
       if (head) article=head[1];
       else if (/^\s*(CHAPTER|SECTION|PART)\b/i.test(t)) article='';
@@ -60,18 +66,19 @@
       .map(m=>m[3] || m[1]+(m[2]?'-'+m[2]:''));
     if (/^\d+(-\d+)?$/.test(f.art)) ids.push(f.art);
     const add = /^부칙/.test(f.art);
-    return lines.flatMap((s,p)=>s.trim() && (add ? scopes[p]==='부칙' : ids.includes(scopes[p]) ||
+    const number = add && f.art.match(/제\s*(\d+)\s*호/)?.[1];
+    return lines.flatMap((s,p)=>s.trim() && (add ? (number ? scopes[p].startsWith('부칙/'+number+'/') && (!ids.length || ids.includes(scopes[p].split('/')[2])) : scopes[p].startsWith('부칙/')) : ids.includes(scopes[p]) ||
       (/목차/.test(f.art) && scopes[p]==='목차') || (/제\d+장/.test(f.art) && /^CHAP/i.test(s))) ? [p] : []);
   }
   function automatic(f, final, lines, ids) {
-    if (/^부칙|제\d+장|목차/.test(f.art) || (f.art.match(/제\d+조/g)||[]).length>1)
+    if ((/^부칙/.test(f.art) && !/^부칙.*제\s*\d+\s*호.*제\s*\d+\s*조/.test(f.art)) || /제\d+장|목차/.test(f.art) || (f.art.match(/제\d+조/g)||[]).length>1)
       fail('복수 조문·부칙·제목 위치 확인 필요');
     const split = t => String(t||'').split(/\s+\/\s+/).map(x=>x.trim().replace(/^…+|…+$/g,'').trim());
     const old=split(f.en), next=split(final || f.fix);
     const pairs = !final && [...String(f.fix).matchAll(/"([^"]+)"\s*→\s*"([^"]+)"/g)];
     const changes = pairs.length ? pairs.map(m=>[m[1],m[2]]) : old.map((s,i)=>[s,next[i]]);
     if (!pairs.length && old.length!==next.length) fail('복합 수정안 확인 필요');
-    return changes.map(([old, replacement])=>{
+    return changes.filter(([old,replacement])=>old!==replacement).map(([old, replacement])=>{
       if (unsafe(old) || unsafe(replacement)) fail('생략·지시문을 완전한 영문으로 입력해 주세요');
       const matches = ids.filter(p=>norm(lines[p]).includes(norm(old)));
       if (matches.length!==1) fail(matches.length?'원문 위치가 여러 곳임':'원문 위치 불일치');
@@ -125,6 +132,8 @@
         c.p=found[0];
       }
       if (!c.source || !paras[c.p]) fail('문단을 찾지 못함');
+      if (c.remove && is(paras[c.p].parentNode,'tc') && nodes(paras[c.p].parentNode,'p').length===1)
+        fail('표 셀의 마지막 문단은 삭제할 수 없습니다');
       if (c.manual) c.new=row.final;
       if (c.old) {
         if (unsafe(c.new) || c.old===c.new) fail('수정안 확인 필요');
@@ -234,11 +243,15 @@
       tails.set(anchor,q);wanted.set(q,msg);
     }
     if (!review && no==='01') await cleanAOI(doc,zip);
+    const shape = tree => nodes(tree,'tbl').map(t => Array.from(t.children).filter(n=>is(n,'tr')).map(r =>
+      Array.from(r.children).filter(n=>is(n,'tc')).map(c => nodes(c,'p').length)));
+    const layout=JSON.stringify(shape(doc));
     const order=nodes(doc,'p'), content=order.map(p=>wanted.get(p));
     if (order.length!==wanted.size-removed.size) fail('Word 문단 수 검증 실패');
     zip.file(path,new XMLSerializer().serializeToString(doc));
     const output=await zip.generateAsync({type:'blob',mimeType:blob.type,compression:'DEFLATE'});
-    const check=await JSZip.loadAsync(output), saved=nodes(parse(await check.file(path).async('string')),'p');
+    const check=await JSZip.loadAsync(output), savedDoc=parse(await check.file(path).async('string')), saved=nodes(savedDoc,'p');
+    if (layout!==JSON.stringify(shape(savedDoc))) fail('저장 후 표 행·셀·문단 구조 불일치');
     if (saved.length!==content.length || saved.some((p,i)=>read(p)!==content[i] ||
       (unnumbered.has(order[i]) && nodes(p,'numPr').length))) fail('Word 저장 후 본문 검증에 실패했습니다');
     return {blob:output,st,rows,lines,expected,removed};
