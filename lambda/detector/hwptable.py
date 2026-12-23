@@ -52,9 +52,11 @@ def read_hwp(b):
             data = zlib.decompress(data, -15)
         cell, cell_level = None, None
         for tag, level, rec in _records(data):
-            if tag == TAG_TABLE:
+            if cell is not None and level < cell_level:
+                cell = None
+            if tag == TAG_TABLE and cell is None:
                 table_no += 1
-            elif tag == TAG_LIST_HEADER and len(rec) >= 12 and table_no:
+            elif tag == TAG_LIST_HEADER and len(rec) >= 12 and table_no and (cell is None or level == cell_level):
                 col, row = struct.unpack("<HH", rec[8:12])
                 cell = {"t": table_no, "row": row, "col": col, "text": []}; cell_level = level
                 out.append(cell)
@@ -79,13 +81,15 @@ def read_hwpx(b):
     for n in names:
         doc = BeautifulSoup(z.read(n), "xml")
         for tbl in doc.find_all("tbl"):
+            if tbl.find_parent("tbl"):
+                continue
             table_no += 1
             for r_i, tr in enumerate(tbl.find_all("tr", recursive=False)):
                 for c_i, tc in enumerate(tr.find_all("tc", recursive=False)):
                     addr = tc.find("cellAddr")
                     row = int(addr.get("rowAddr", r_i)) if addr else r_i
                     col = int(addr.get("colAddr", c_i)) if addr else c_i
-                    paras = ["".join(t.get_text() for t in p.find_all("t")) for p in tc.find_all("p")]
+                    paras = [t.get_text() for t in tc.find_all("t")]
                     out.append(("cell", table_no, row, col, "\n".join(x for x in paras if x.strip())))
     return out
 
@@ -108,11 +112,56 @@ def comparison_rows(blocks):
         tb = by_table[t]
         if max((max(r) for r in tb.values()), default=0) < 1:
             continue
+        old_col, new_col = 0, 1
         for row in sorted(tb):
             r = tb[row]
-            old, new = r.get(0, ""), r.get(1, "")
+            labels = {re.sub(r"\s", "", text): col for col, text in r.items()}
+            if "현행" in labels and ("개정안" in labels or "개정" in labels):
+                old_col = labels["현행"]
+                new_col = labels.get("개정안", labels.get("개정"))
+                continue
+            old, new = r.get(old_col, ""), r.get(new_col, "")
             if re.sub(r"\s", "", old) in ("현행", "현 행") and re.sub(r"\s", "", new) in ("개정", "개정안"):
                 continue
             if old.strip() or new.strip():
                 rows.append((old, new))
     return rows
+
+
+def split_addenda(rows):
+    """Separate numbered addenda before main-body article lookup or AI processing."""
+    ordinary, changes = [], []
+    number = None
+    article = None
+    heading = re.compile(r"^부\s*칙\s*[<〈(]\s*제\s*(\d+)\s*호[^>〉)\n]*[>〉)]\s*")
+    for old, new in rows:
+        match = heading.match(new.strip()) or heading.match(old.strip())
+        if match:
+            if number != match[1]:
+                article = None
+            number = match[1]
+            old, new = (heading.sub("", text.strip()) for text in (old, new))
+        elif any(re.match(r"^부\s*칙", text.strip()) for text in (old, new)):
+            raise ValueError("부칙 번호를 확인해 주세요")
+        if not number:
+            ordinary.append((old, new))
+            continue
+        if not (old or new):
+            continue
+        section = re.compile(r"^제\s*(\d+)\s*조(?:\s*의\s*(\d+))?\s*(?:\(([^)]*)\))?")
+        m = section.match(new) or section.match(old)
+        if m:
+            aid = f"add-{number}-{m[1]}" + ("-" + m[2] if m[2] else "")
+            if article is None or article["id"] != aid:
+                article = dict(id=aid, kt=m[3] or "", koOld="", koNew="", enOld="", et="", sinRows=[], change="modified")
+                changes.append(article)
+            if re.fullmatch(r"<\s*신\s*설\s*>", old.strip()):
+                article["change"] = "new"
+            if re.fullmatch(r"<?\s*삭\s*제\s*>?", section.sub("", new).strip()):
+                article["change"] = "deleted"
+        if article is None:
+            raise ValueError("부칙 조문 번호를 확인해 주세요")
+        article["sinRows"].append(dict(o=old, n=new))
+        for field, value in (("koOld", old), ("koNew", new)):
+            article[field] = (article[field] + "\n" + value).strip()
+    return ordinary, changes

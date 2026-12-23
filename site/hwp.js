@@ -161,17 +161,25 @@ async function readHwpx(buf) {
   if (!names.length) throw new Error('not_hwpx');
   const blocks = [];
   const local = n => n.localName || n.nodeName.split(':').pop();
-  const ptext = p => { let s = ''; p.querySelectorAll('*').forEach(n => { const ln = local(n); if (ln === 't') s += n.textContent; else if (ln === 'lineBreak') s += '\n'; else if (ln === 'tab') s += '\t'; }); return s; };
+  function cellText(node) {
+    const name = local(node);
+    if (name === 't') return node.textContent;
+    if (name === 'lineBreak') return '\n';
+    if (name === 'tab') return '\t';
+    const parts = [...node.children].map(cellText).filter(Boolean);
+    if (name === 'tr') return parts.join(' | ');
+    return parts.join(['tbl', 'subList'].includes(name) ? '\n' : '');
+  }
   const walk = (node, out) => {
     for (const c of node.children) {
       const ln = local(c);
       if (ln === 'tbl') {
         const rows = [];
-        for (const tr of [...c.children].filter(x => local(x) === 'tr')) rows.push([...tr.children].filter(x => local(x) === 'tc').map(tc => { const ps = []; tc.querySelectorAll('*').forEach(n => { if (local(n) === 'p' && !n.closest('[*|tbl]')) ps.push(n); }); return [...tc.getElementsByTagNameNS('*', 'p')].map(ptext).join('\n'); }));
+        for (const tr of [...c.children].filter(x => local(x) === 'tr')) rows.push([...tr.children].filter(x => local(x) === 'tc').map(cellText));
         out.push({ type: 'table', rows });
       } else if (ln === 'p') {
         const tbls = [...c.getElementsByTagNameNS('*', 'tbl')];
-        if (tbls.length) walk({ children: tbls }, out); else out.push({ type: 'p', text: ptext(c) });
+        if (tbls.length) walk(c, out); else out.push({ type: 'p', text: cellText(c) });
       } else if (c.children && c.children.length) walk(c, out);
     }
   };

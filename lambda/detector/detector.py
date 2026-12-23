@@ -113,6 +113,8 @@ class Portal:
 
 # ---------- compare (same rules as workflow.js compare()) ----------
 def sid(x):
+    if str(x).startswith("add-"):
+        return (float("inf"), *map(int, x[4:].split("-")))
     p = [int(v) for v in str(x).split("-")]
     return (p[0], p[1] if len(p) > 1 else 0)
 
@@ -245,6 +247,12 @@ def sin_job(job, key):
     rows = hwptable.comparison_rows(hwptable.extract(job.get("filename", ""), raw))
     if not rows:
         raise ValueError("대비표(현행/개정 2칸 표)를 찾지 못했습니다")
+    row_count = len(rows)
+    rows, addenda = hwptable.split_addenda(rows)
+    if not rows:
+        return {"changes": addenda, "byul": [], "summary": "부칙 신구조문대비표 원문을 확인해 주세요.",
+                "rows": row_count, "model": "", "defaultModel": CLAUDE_MODEL,
+                "source": "comparison", "timing": timing, "aiAttempts": []}
     table = "\n".join(f"[현행] {o}\n[개정] {n}" for o, n in rows)
     ids = sorted({_norm_id(m) for o, n in rows for m in ART_REF.finditer(o + "\n" + n)}, key=sid)
     eff = {a["id"]: a for a in effective(no)}
@@ -311,7 +319,7 @@ def sin_job(job, key):
         byul.append({"key": hit["key"] if hit else re.sub(r"\s", "", lab.split("]")[0].strip("[")),
                      "label": hit["label"] if hit else lab, "file": hit["file"] if hit else "",
                      "change": b.get("change") if b.get("change") in CHL else "modified", "aiLabel": lab if hit and hit["label"] != lab else ""})
-    return {"changes": changes, "byul": byul, "summary": str(data.get("summary", "")).strip(), "model": model, "defaultModel": CLAUDE_MODEL, "rows": len(rows),
+    return {"changes": changes + addenda, "byul": byul, "summary": str(data.get("summary", "")).strip(), "model": model, "defaultModel": CLAUDE_MODEL, "rows": row_count,
             "source": src or ("baseline" if eff_is_new else "ai"), "effDate": eff_date, "timing": timing, "aiAttempts": list(AI_LOG)}
 
 

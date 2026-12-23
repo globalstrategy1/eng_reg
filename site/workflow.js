@@ -15,11 +15,12 @@ const chain = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sid = x => String(x).split('-').map(Number);
-const cmpId = (a, b) => { const x = sid(a), y = sid(b); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
+const cmpId = (a, b) => { if (a.startsWith('add-') || b.startsWith('add-')) return a.localeCompare(b, 'en', { numeric: true }); const x = sid(a), y = sid(b); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
 const norm = s => String(s || '').replace(/\s+/g, '');
 const TOK = s => (s || '').match(/[가-힣A-Za-z0-9.,%]+|\s+|[^\s가-힣A-Za-z0-9]/g) || [];
-const artLabel = id => '제' + id.replace('-', '조의') + (id.includes('-') ? '' : '조');
-const enLabel = id => '§' + id;
+const addendumId = /^add-(\d+)-(\d+(?:-\d+)?)$/;
+const artLabel = id => addendumId.test(id) ? id.replace(addendumId, (_, no, article) => '부칙 제' + no + '호 ' + artLabel(article)) : '제' + id.replace('-', '조의') + (id.includes('-') ? '' : '조');
+const enLabel = id => addendumId.test(id) ? id.replace(addendumId, 'Addenda (Regulation No. $1), §$2') : '§' + id;
 
 function write(path, body, merge) {
   if (!A.db) { A.toast('공유 저장소에 연결되어 있지 않아 저장할 수 없습니다'); return Promise.resolve(false); }
@@ -189,9 +190,15 @@ function splitVendor(paras) {
     const m = []; for (const r of hl.map(([s, e]) => [s, Math.min(e, t.length)]).filter(([s, e]) => e > s)) { const l = m[m.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else m.push(r); }
     return { id: a.id, title: a.title, text: t, hl: m };
   };
+  let supplement = '';
   for (const p of ps) {
+    if (/^\s*(?:ADDENDA|ADDENDUM|SUPPLEMENTARY PROVISIONS)\s*$/i.test(p.text)) {
+      supplement = 'unknown'; c = null; continue;
+    }
+    const regulation = p.text.match(/^\s*\(Regulation No\.\s*(\d+)\s*\//i);
+    if (supplement && regulation) { supplement = regulation[1]; c = null; continue; }
     const mm = p.text.match(/^\s*§\s?(\d+)(?:-(\d+))?(?:\.\s*|\s+)(?=[A-Z\[(]|$)(.*)$/);
-    if (mm && p.text.trim().length < 220) { c = { id: mm[1] + (mm[2] ? '-' + mm[2] : ''), title: mm[3].trim(), paras: [] }; out.push(c); continue; }
+    if (mm && p.text.trim().length < 220) { c = { id: (supplement ? 'add-' + supplement + '-' : '') + mm[1] + (mm[2] ? '-' + mm[2] : ''), title: mm[3].trim(), paras: [] }; out.push(c); continue; }
     if (c) c.paras.push(p);
   }
   return { arts: out.map(pack), whole: pack({ id: '', title: '', paras: ps.filter(p => p.text.trim()) }) };
@@ -331,23 +338,33 @@ function fragsOf(cell) {
 }
 function parseSin(blocks) {
   const rows = [];
-  for (const b of blocks) if (b.type === 'table' && b.rows.length && b.rows[0].length >= 2) {
+  for (const b of blocks) if (b.type === 'table' && b.rows.length && b.rows.some(r => r.length >= 2)) {
     // find the 현행 / 개정 columns from the header (some tables add a 비고 column on the right)
     const hi = b.rows.findIndex(r => r.some(c => /^현행$/.test(String(c).replace(/\s/g, ''))));
     const head = hi >= 0 ? b.rows[hi].map(c => String(c).replace(/\s/g, '')) : [];
     let oc = head.findIndex(c => c === '현행'), nc = head.findIndex(c => /^개정/.test(c));
     if (oc < 0) oc = 0; if (nc < 0) nc = Math.min(1, b.rows[0].length - 1);
-    for (const r of b.rows) rows.push([cleanCell(r[oc]), cleanCell(r[nc])]);
+    for (const r of b.rows.slice(hi + 1)) rows.push([cleanCell(r[oc]), cleanCell(r[nc])]);
   }
   const body = rows.filter(([o, n]) => (o || n) && !(/^현행$/.test(o.replace(/\s/g, '')) && /^개정/.test(n.replace(/\s/g, ''))));
   const arts = []; let cur = null;
-  for (const [o, n] of body) {
+  let supplement = '';
+  const heading = /^부\s*칙\s*[<〈(]\s*제\s*(\d+)\s*호[^>〉)\n]*[>〉)]\s*/;
+  for (let [o, n] of body) {
+    const record = n.match(heading) || o.match(heading);
+    if (record) {
+      if (supplement !== record[1]) cur = null;
+      supplement = record[1];
+      o = o.replace(heading, ''); n = n.replace(heading, '');
+    } else if (/^부\s*칙/.test(o) || /^부\s*칙/.test(n)) {
+      throw new Error('unidentified-addendum');
+    }
     const mh = n.match(RE_HEAD) || o.match(RE_HEAD);
     if (mh && (RE_HEAD.test(n) || RE_HEAD.test(o))) {
-      const id = mh[1] + (mh[2] ? '-' + mh[2] : '');
+      const id = (supplement ? 'add-' + supplement + '-' : '') + mh[1] + (mh[2] ? '-' + mh[2] : '');
       if (!cur || cur.id !== id) { cur = { id, kt: (mh[3] || '').trim(), change: 'modified', rows: [], para: 0 }; arts.push(cur); }
-      if (RE_NEW.test(o)) cur.change = 'new';
-      if (RE_DEL.test(n.replace(RE_HEAD, '').trim()) || RE_DEL.test(n)) cur.change = 'deleted';
+      if (/^<\s*신\s*설\s*>$/.test(o)) cur.change = 'new';
+      if (/^(?:<\s*삭\s*제\s*>|삭제)$/.test(n.replace(RE_HEAD, '').trim())) cur.change = 'deleted';
     }
     if (!cur) continue;
     cur.rows.push({ o, n });
@@ -359,6 +376,7 @@ function parseSin(blocks) {
       const lead = (r.n.replace(RE_HEAD, '').trim() || r.o.replace(RE_HEAD, '').trim());
       const mc = lead.match(new RegExp('^([' + CIRC + '])')); if (mc) p = CIRC.indexOf(mc[1]) + 1;
       const mi = lead.match(/^(\d+)(?:의(\d+))?\.\s/);
+      if (/^[①-⑳ㆍ·~∼\s]*\(\s*현\s*행\s*과\s*같\s*음\s*\)$/.test(r.n)) continue;
       const f = a.change === 'new' ? [r.n.replace(RE_HEAD, '').trim()].filter(Boolean) : RE_NEW.test(r.o) ? [r.n.replace(new RegExp('^\\s*[' + CIRC + ']\\s*'), '').trim()] : fragsOf(r.n);
       if (f.length) { frags.push(...f); if (p) paras.add(p); if (mi) items.push((p || 0) + ':' + mi[1] + (mi[2] ? '-' + mi[2] : '')); if (RE_NEW.test(r.o) && mc) r.newPara = p; }
     }
@@ -703,8 +721,8 @@ ${match}
 <details class=alt><summary>신·구조문대비표 없이 개정 후 국문 전문을 붙여 넣어 바뀐 조문 찾기</summary>${await newHtml(true)}</details>`;
 }
 async function onSinFile(f) {
-  try { const r = await KRXHWP.read(f); const arts = parseSin(r.blocks); if (!arts.length) { A.toast('대비표에서 바뀐 조문을 찾지 못했습니다'); return; } vf.sin = arts; vf.sinName = f.name; vf.no = (await guessReg(arts)) || vf.no; }
-  catch (e) { A.toast(e && e.message === 'distribution' ? '배포용(보호된) 한글 문서는 읽을 수 없습니다' : e && e.message === 'password' ? '암호가 걸린 문서입니다' : '한글 문서를 읽지 못했습니다'); return; }
+  try { const r = await KRXHWP.read(f); const arts = parseSin(r.blocks); if (!arts.length) { vf.sin = null; vf.sinName = ''; render(); A.toast('대비표에서 바뀐 조문을 찾지 못했습니다'); return; } vf.sin = arts; vf.sinName = f.name; vf.no = (await guessReg(arts)) || idx.find(r => f.name.split('_')[0].trim() === r.regKo)?.no || ''; }
+  catch (e) { vf.sin = null; vf.sinName = ''; render(); A.toast(e && e.message === 'unidentified-addendum' ? '부칙 번호를 확인할 수 없습니다. 원본의 부칙 제목을 확인해 주세요' : e && e.message === 'distribution' ? '배포용(보호된) 한글 문서는 읽을 수 없습니다' : e && e.message === 'password' ? '암호가 걸린 문서입니다' : '한글 문서를 읽지 못했습니다'); return; }
   render();
 }
 async function onDocFile(f) {
