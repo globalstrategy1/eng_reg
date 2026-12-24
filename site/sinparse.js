@@ -284,7 +284,8 @@ function enAddHead(text) {
   const date = d ? `${d[3]}-${String(EN_MON.indexOf(d[1].toLowerCase()) + 1).padStart(2, '0')}-${d[2].padStart(2, '0')}` : '';
   return { no, date, key: no || (date ? 'd' + date.replace(/-/g, '') : '') };
 }
-// 번역본 부칙 조문(v.add = {no,date})의 id를 국문 부칙 조문 id에 맞춘다: 번호가 같거나, 번호가 없으면 날짜가 같은 부칙의 같은 조
+// 번역본 부칙 조문(v.add = {no,date})의 id를 국문 부칙 조문 id에 맞춘다: 번호가 같거나, 번호가 없으면 날짜가 같은 부칙의 같은 조.
+// 날짜로 맞춘 것은 후보일 뿐이라 화면에 '날짜로 짝지음 — 확인 필요'로 표시한다 (판단은 담당자, 부칙 검토 탭)
 function alignAddenda(va, targets) {
   const ids = new Set(targets.map(t => t.id)), info = t => t.addenda || t.add || {};
   const art = id => String(id).split('-').slice(2).join('-');
@@ -295,7 +296,7 @@ function alignAddenda(va, targets) {
     const byNo = v.add.no ? same.filter(t => info(t).no === v.add.no || t.id.split('-')[1] === v.add.no) : [];
     const byDate = v.add.date ? same.filter(t => info(t).date === v.add.date || t.id.split('-')[1] === 'd' + v.add.date.replace(/-/g, '')) : [];
     const hit = byNo.length === 1 ? byNo[0] : !byNo.length && byDate.length === 1 ? byDate[0] : null;
-    if (hit && !va.some(o => o !== v && o.id === hit.id)) { moved.push([v.id, hit.id]); v.id = hit.id; }
+    if (hit && !va.some(o => o !== v && o.id === hit.id)) { moved.push({ from: v.id, to: hit.id, why: byNo.length ? 'no' : 'date' }); v.id = hit.id; }
   }
   return moved;
 }

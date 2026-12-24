@@ -231,13 +231,13 @@ async function upload(file) {
   if (!/\.docx$/i.test(file.name)) { A.toast('.docx 파일만 올릴 수 있습니다'); return; }
   let paras; try { paras = await KRXDOCX.read(file); } catch (e) { A.toast('문서를 읽지 못했습니다. Word(.docx) 파일인지 확인해 주세요'); return; }
   const { arts: va, whole } = splitVendor(paras), list = caseArts(), need = list.filter(a => a.change !== 'deleted');
-  KRXSIN.alignAddenda(va, list);
+  const byDate = KRXSIN.alignAddenda(va, list).filter(m => m.why === 'date').map(m => m.to);
   if (!va.length && need.length === 1 && whole.text) va.push({ ...whole, id: need[0].id });
   const ids = new Set(list.map(a => a.id)), now = new Date().toISOString();
   let n = 0;
   for (const v of va) if (ids.has(v.id)) { await write(`updates/${cur}/articles/${v.id}`, { vendorText: v.text, vendorTitle: v.title, vendorHl: v.hl.flat(), vendorFile: file.name, vendorAt: now, vendorBy: A.me || null }, true); n++; }
   const missing = need.filter(a => !va.some(v => v.id === a.id)).map(a => a.id), extra = va.filter(v => !ids.has(v.id)).map(v => v.id);
-  const patch = { vendorFile: file.name, vendorAt: now, vendorMissing: missing, vendorExtra: extra };
+  const patch = { vendorFile: file.name, vendorAt: now, vendorMissing: missing, vendorExtra: extra, vendorAddByDate: byDate };
   if (stepIdx(updates[cur]) < 3) patch.status = 'review';
   await write('updates/' + cur, patch, true);
   A.toast(n ? `번역본에서 ${n}개 조문을 읽었습니다${missing.length ? `, ${missing.length}개는 찾지 못했습니다` : ''}` : '번역본에서 "§번호. 제목" 형식의 조문을 찾지 못했습니다');
@@ -849,12 +849,12 @@ async function onDocFile(f) {
 }
 async function startVerify() {
   if (vf.busy) return; vf.busy = true; render();
-  KRXSIN.alignAddenda(vf.doc.arts, vf.sin);
+  const byDate = KRXSIN.alignAddenda(vf.doc.arts, vf.sin).filter(m => m.why === 'date').map(m => m.to);
   const r = idx.find(x => x.no === vf.no), { arts: base } = await effective(vf.no), bm = Object.fromEntries(base.map(x => [x.id, x])), dm = Object.fromEntries(vf.doc.arts.map(x => [x.id, x]));
   const now = new Date().toISOString(), uid = 'v-' + vf.no + '-' + Date.now().toString(36);
   const counts = { new: 0, modified: 0, deleted: 0 }; vf.sin.forEach(s => counts[s.change]++);
   const other = vf.doc.arts.filter(x => !vf.sin.some(s => s.id === x.id) && bm[x.id] && bm[x.id].en && norm(bm[x.id].en) !== norm(x.text)).map(x => x.id);
-  const ok = await write('updates/' + uid, { no: vf.no, regKo: r.regKo, regEn: r.regEn, bookid: '', koDate: ($('#vf-date') || {}).value || '', startDate: ($('#vf-start') || {}).value || '', prevKoDate: await prevDate(vf.no), source: 'verify', status: 'review', counts, translator: '', reviewer: null, due: '', note: '', sinFile: vf.sinName, vendorFile: vf.docName, vendorAt: now, vendorMissing: vf.sin.filter(s => s.change !== 'deleted' && !dm[s.id]).map(s => s.id), vendorExtra: [], vendorChangedOther: other, createdAt: now, createdBy: A.me || null });
+  const ok = await write('updates/' + uid, { no: vf.no, regKo: r.regKo, regEn: r.regEn, bookid: '', koDate: ($('#vf-date') || {}).value || '', startDate: ($('#vf-start') || {}).value || '', prevKoDate: await prevDate(vf.no), vendorAddByDate: byDate, source: 'verify', status: 'review', counts, translator: '', reviewer: null, due: '', note: '', sinFile: vf.sinName, vendorFile: vf.docName, vendorAt: now, vendorMissing: vf.sin.filter(s => s.change !== 'deleted' && !dm[s.id]).map(s => s.id), vendorExtra: [], vendorChangedOther: other, createdAt: now, createdBy: A.me || null });
   if (!ok) { vf.busy = false; render(); return; }
   for (const s of vf.sin) {
     const b = bm[s.id] || {}, d = dm[s.id];
@@ -945,12 +945,13 @@ ${(() => {
   `</div>`;
 })()}`;
   const AN = Object.fromEntries(list.map(a => [a.id, analyzeAny(a, u.regKo)]));
-  if (list.some(a => a.vendorText) || (u.vendorMissing || []).length) {
+  if (list.some(a => a.vendorText) || (u.vendorMissing || []).length || (u.vendorAddByDate || []).length) {
     const all = list.flatMap(a => AN[a.id].iss), c = sevCount(all);
     h += `<div class=chk-panel><div class=chk-h><b>번역본 정합성 검토</b><span class=meta>${esc(u.vendorFile || '')}${u.vendorAt ? ' · ' + esc(new Date(u.vendorAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : ''}</span></div>
 <div class=chk-c><span class=c상>상 ${c.상}</span><span class=c중>중 ${c.중}</span><span class=c하>하 ${c.하}</span></div>
 ${(u.vendorChangedOther || []).length ? `<p class=fixc>개정되지 않은 조문의 영문이 기존 번역과 달라졌습니다: ${u.vendorChangedOther.map(x => esc(enLabel(x))).join(', ')}</p>` : ''}
 ${(u.vendorMissing || []).length && u.source === 'verify' ? `<p class=fixc>번역본에 없는 개정 조문: ${u.vendorMissing.map(x => esc(enLabel(x))).join(', ')}</p>` : ''}
+${(u.vendorAddByDate || []).length ? `<p class=fixc>영문 머리글에 개정번호가 없어 <b>공포일로 짝지은 부칙</b>이 있습니다. 맞는 짝인지 확인해 주세요(부칙 검토 탭에서 나란히 볼 수 있음): ${u.vendorAddByDate.map(x => esc(artLabel(x))).join(', ')}</p>` : ''}
 ${(u.vendorExtra || []).length ? `<p class=meta>사례에 없는 조문이 번역본에 있습니다: ${u.vendorExtra.map(x => esc(enLabel(x))).join(', ')}</p>` : ''}
 <div class=chk-list>${list.filter(a => AN[a.id].iss.length).map(a => { const cc = sevCount(AN[a.id].iss); return `<button class=lnk data-jump="${esc(a.id)}">${esc(enLabel(a.id))} <span class=c상>${cc.상 || ''}</span><span class=c중>${cc.중 || ''}</span><span class=c하>${cc.하 || ''}</span></button>`; }).join('') || '<span class=meta>발견된 문제가 없습니다.</span>'}</div>
 <p class=meta><span class=vh>노란색</span> 번역업체가 표시한 변경 · <span class=vnh>빨간 물결 밑줄</span> 하이라이트 없이 기존 영문과 달라진 부분</p></div>`;

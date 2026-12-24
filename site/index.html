@@ -187,6 +187,23 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 @media(max-width:899px){.main{grid-template-columns:minmax(0,1fr)}.list{border-right:0}.detail{display:none}.app.open .list{display:none}.app.open .detail{display:block}.app.open .filters{display:none}.back{display:inline-flex}.prog .pb{width:70px}}
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto}.tabs{grid-column:1/-1;grid-row:2}.bar h1{font-size:18px}.prog span.t{display:none}.blk{grid-template-columns:minmax(0,1fr);gap:2px}.stamp{min-height:56px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* 부칙 검토 */
+.adtop{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;margin-bottom:4px}.adtop h2{margin:0;font-size:18px}
+.adcard{border:1px solid var(--line);margin:8px 0;background:var(--bg)}
+.adsum{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;width:100%;text-align:left;padding:10px 12px;background:transparent;border:0;cursor:pointer;font:inherit;color:inherit}
+.adsum:hover{background:var(--panel)}.adsum b{font-size:14px}
+.adst{margin-left:auto;font-size:12px;padding:2px 8px;border:1px solid var(--line)}
+.adst.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.adst.fix{background:var(--no);color:#fff;border-color:var(--no)}.adst.none{background:var(--hold);color:#fff;border-color:var(--hold)}.adst.hold{background:var(--panel)}
+.adwarn{font-size:12px;padding:2px 8px;border:1px solid var(--no);color:var(--no)}
+.adgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 12px 10px}.adgrid1{padding:0 12px 10px}
+@media (max-width:800px){.adgrid{grid-template-columns:1fr}}
+.adcol{font-weight:700;font-size:13px;border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:4px}
+.adh{font-weight:700;margin-top:8px;font-size:14px}.adt{white-space:pre-wrap;font-size:14px;line-height:1.6}
+.adhint{margin:0 12px 10px;padding:8px 10px;border-left:3px solid var(--no);background:var(--panel);font-size:13px}
+.adctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 12px 10px}.adctl select{max-width:100%}
+.adctl .btn.on{background:var(--band);color:#fff;border-color:var(--band)}
+.admemo{flex:1;min-width:160px;padding:6px 8px;border:1px solid var(--line);font:inherit}
+.adonly{margin-top:16px}.adonly summary{cursor:pointer;font-weight:700;padding:8px 0}
 </style>
 
 <div class=app id=app>
@@ -197,6 +214,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <button class=tab id=tab-terms role=tab aria-selected=true data-tab=terms>용어 검토<small id=n-terms></small></button>
 <button class=tab id=tab-finds role=tab aria-selected=false data-tab=finds>오류 검토<small id=n-finds></small></button>
 <button class=tab id=tab-upd role=tab aria-selected=false data-tab=upd>개정 번역<small id=n-upd></small></button>
+<button class=tab id=tab-add role=tab aria-selected=false data-tab=add>부칙 검토</button>
 </div>
 <div class=prog><span class=t id=progtxt>불러오는 중</span><div class=pb id=pb></div><button class=btn id=export hidden>CSV 내보내기</button></div>
 </header>
@@ -228,6 +246,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <script src="sinparse.js?v=add2"></script>
 <script src="home.js"></script>
 <script src="workflow.js?v=add2"></script>
+<script src="addenda.js?v=add2"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -622,8 +641,9 @@ ${opts.map((o, i) => { const sel = choice ? choice === o.v : o.rec; return `<lab
 function render() {
   $('#app').classList.toggle('home', tab === 'home');
   if (tab === 'home') { $('#filters').hidden = true; $('#export').hidden = true; progress(); if (window.KRXHOME) KRXHOME.render(); return; }
-  const up = tab === 'upd';
+  const up = tab === 'upd' || tab === 'add';
   $('#filters').hidden = up; $('#export').hidden = up || !F.length;
+  if (tab === 'add') { if (window.KRXADD) KRXADD.render(); return; }
   if (up) { if (window.KRXWF) KRXWF.render(); return; }
   progress(); renderList(); renderDetail();
 }
@@ -704,6 +724,7 @@ async function exportCsv() {
 
 function setTab(t) {
   if (tab === 'upd' && t !== 'upd' && window.KRXWF) KRXWF.leave();
+  if (tab === 'add' && t !== 'add' && window.KRXADD) KRXADD.leave();
   tab = t; LS.set('tab', t); filt.cat = ''; filt.reg = ''; bulkArm = false;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   $('#app').classList.remove('open'); if (t === 'terms' || t === 'finds') fillFilters(); render();
@@ -713,6 +734,7 @@ function setTab(t) {
 document.addEventListener('click', e => {
   const t = e.target.closest('button, label.var'); if (!t) return;
   if (t.matches('.tab')) return setTab(t.dataset.tab);
+  if (tab === 'add') return;
   if (tab === 'upd' || tab === 'home') { if (t.id === 'back') $('#app').classList.remove('open'); return; }
   if (t.matches('.item')) return select(t.dataset.id);
   if (t.matches('[data-stamp]')) return decide(t.dataset.stamp);
@@ -752,9 +774,9 @@ async function boot() {
   } catch (e) { $('#list').innerHTML = '<div class=empty>검토 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.</div>'; return; }
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if (tab === 'terms' || tab === 'finds') fillFilters(); render();
-  $('#export').hidden = tab === 'upd' || tab === 'home';
+  $('#export').hidden = tab === 'upd' || tab === 'home' || tab === 'add';
   const api = () => ({ db, user, me, get canWrite() { return canWrite && !!db; }, G: G0, HG: G, dec: () => dec, toast, tab: () => tab, counts: n => { updOpen = n; $('#n-upd').textContent = n ? ' ' + n : ''; if (tab === 'home' && window.KRXHOME) KRXHOME.render(); }, stats: () => ({ terms: G.length, termsDone: G.filter(g => dec[g.id]).length, finds: F.length, findsDone: F.filter(f => dec[f.id]).length, upd: updOpen }) });
-  const startWf = () => { if (window.KRXHOME) KRXHOME.init(api()); if (window.KRXWF) KRXWF.init(api()); };
+  const startWf = () => { if (window.KRXHOME) KRXHOME.init(api()); if (window.KRXWF) KRXWF.init(api()); if (window.KRXADD) KRXADD.init(api()); };
   if (!window.claude) { localMode = true; dec = LS.get('local-dec', {}); banner('공유 저장소에 연결되지 않아 결정이 이 기기에만 저장됩니다.'); render(); startWf(); return; }
   [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
   if (user) { me = await user.id(); const c = await user.can('data.write'); if (c === false) { canWrite = false; banner('보기 전용입니다. 결정하려면 문서 소유자에게 참여자(Contributor) 이상 권한을 받으세요.'); } }

@@ -81,7 +81,11 @@ fi
 
 # 5) 사이트 파일 (큰 JSON은 gzip 압축본으로)
 $AWS s3 sync site "s3://$SITE_BUCKET" --delete --only-show-errors --cache-control no-cache \
-  --exclude 'aoi_findings.json' --exclude 'aoi_glossary.json' --exclude 'uploads/*'
+  --exclude 'aoi_findings.json' --exclude 'aoi_glossary.json' --exclude 'uploads/*' --exclude 'addenda/*'
+# 부칙 검토 데이터(법무포털 수집본에서 만든 것)는 공개 저장소에 없으므로, 이 PC에 있을 때만 올리고 서버 것은 지우지 않는다
+if [ -f site/addenda/index.json ]; then
+  $AWS s3 sync site/addenda "s3://$SITE_BUCKET/addenda" --only-show-errors --cache-control no-cache
+fi
 for f in aoi_findings.json aoi_glossary.json; do
   if [ -f "site/$f" ]; then
     gzip -9 -c "site/$f" > "$BUILD/$f"

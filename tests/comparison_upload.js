@@ -20,7 +20,7 @@ const dated = ['ADDENDA','(July 9, 2025)','§4. Interim Measures','dated text','
 const dv = splitVendor(dated).arts;
 assert.deepEqual(Array.from(dv, a => a.id), ['add-d20250709-4','add-932-1']);
 assert.equal(dv[0].add.date, '2025-07-09');
-alignAddenda(dv, [{id:'add-2342-4', addenda:{no:'2342', date:'2025-07-09'}}, {id:'add-932-1'}]);
+assert.deepEqual(Array.from(alignAddenda(dv, [{id:'add-2342-4', addenda:{no:'2342', date:'2025-07-09'}}, {id:'add-932-1'}]), m => m.why), ['date']);
 assert.deepEqual(Array.from(dv, a => a.id), ['add-2342-4','add-932-1']);
 const twoSameDay = splitVendor(dated).arts;
 alignAddenda(twoSameDay, [{id:'add-2342-4', addenda:{date:'2025-07-09'}}, {id:'add-2343-4', addenda:{date:'2025-07-09'}}]);

@@ -10,7 +10,7 @@ from boto3.dynamodb.conditions import Key
 TABLE = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
 LAMBDA = boto3.client("lambda")
 DETECTOR = os.environ.get("DETECTOR_FN", "")
-ROOTS = {"decisions", "updates", "current", "meta", "jobs"}
+ROOTS = {"decisions", "updates", "current", "meta", "jobs", "addenda"}
 S3 = boto3.client("s3")
 BUCKET = os.environ.get("BUCKET", "")
 MAX_UPLOAD = 4_000_000

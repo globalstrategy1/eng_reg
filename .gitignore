@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 node_modules/
+# 부칙 검토 데이터: 법무포털 수집본에서 만들므로 공개 저장소에 넣지 않음 (tools/addenda_build.py)
+site/addenda/
