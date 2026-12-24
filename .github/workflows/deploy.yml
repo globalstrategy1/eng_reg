@@ -42,7 +42,7 @@ jobs:
         run: python -m py_compile lambda/api/*.py lambda/detector/*.py
       - name: Offline unit tests
         run: |
-          pip install --quiet beautifulsoup4
+          pip install --quiet -r lambda/detector/requirements.txt
           for t in tests/*.js; do node "$t"; done
           python tests/detector_alerts.py
       - name: JSON files parse
