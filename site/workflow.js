@@ -903,7 +903,7 @@ function listHtml() {
   const us = Object.entries(updates).map(([id, u]) => ({ id, ...u }));
   const groups = STEPS.map(([k, l]) => ({ k, l, items: us.filter(u => (u.status || 'detected') === k).sort((a, b) => String(b.koDate).localeCompare(String(a.koDate))) }));
   const jobLine = job ? `자동 확인 ${new Date(job.lastRun).toLocaleDateString('ko-KR')}${job.period ? ` (${job.period} 개정분)` : ''}: 대상 개정 ${job.checked ?? 0}건, 새 사례 ${job.found || 0}건` : '자동 확인 기록 없음 · 매월 첫 영업일 확인';
-  let h = `<div class=lhead><span>${esc(jobLine)}</span></div><div class=wfbtns><button class="btn${view === 'verify' ? ' on' : ''}" data-wf=verify>+ 번역 검증</button><button class="btn${view === 'regs' ? ' on' : ''}" data-wf=regs>규정 현황</button>${A.canWrite ? `<button class=btn data-act=runjob ${runningJob ? 'disabled' : ''}>${runningJob ? '확인 중…' : '지금 확인'}</button>` : ''}</div>`;
+  let h = `<div class=lhead><span>${esc(jobLine)}</span></div><div class=wfbtns><button class="btn${view === 'verify' ? ' on' : ''}" data-wf=verify>+ 번역 검증</button><button class="btn${view === 'regs' ? ' on' : ''}" data-wf=regs>규정 현황</button><button class="btn${view === 'mail' ? ' on' : ''}" data-wf=mail>점검 메일</button>${A.canWrite ? `<button class=btn data-act=runjob ${runningJob ? 'disabled' : ''}>${runningJob ? '확인 중…' : '지금 확인'}</button>` : ''}</div>`;
   for (const g of groups) {
     if (!g.items.length && g.k === 'done') continue;
     h += `<div class=wfg><span>${esc(g.l)}</span><b>${g.items.length}</b></div>`;
@@ -993,6 +993,16 @@ async function newHtml(embedded) {
 <div class=wftools><button class="btn primary" data-act=cmp>대조하기</button></div><div id=nw-out></div>`;
 }
 
+// 매월 자동 점검이 담당자에게 보낸 메일(개정 목록·실패·복구)을 포털에서 그대로 본다. 개정이 없어 보내지 않은 달도 남는다.
+const MAILKIND = { list: '개정 목록', fail: '점검 실패', recovered: '점검 복구' };
+async function mailHtml() {
+  let ms = [];
+  try { const sn = await A.db.collection('meta/inbox/mails').get(); ms = sn.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return '<div class=empty>점검 메일을 불러오지 못했습니다. 다시 시도해 주세요.</div>'; }
+  ms.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const head = `<h2 style="margin:0 0 6px">점검 메일</h2><p class=meta>매월 첫 영업일 07:30 자동 점검이 담당자 메일로 보낸 내용입니다. 개정이 없어 메일을 보내지 않은 달도 여기에 남습니다.</p>`;
+  if (!ms.length) return `<div class=empty>${head}아직 기록이 없습니다. 다음 정기 점검(2027년 1월 4일 07:30)부터 여기에 쌓입니다.</div>`;
+  return `<div class=mailbox>${head}${ms.map(m => `<details class=mailc${ms[0] === m ? ' open' : ''}><summary><span class="mk ${esc(m.kind)}">${esc(MAILKIND[m.kind] || m.kind)}</span><b>${esc(m.subject)}</b><span class=meta>${esc(new Date(m.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))} · ${m.sent ? '메일 발송함' : '메일 보내지 않음'}</span></summary>${m.note ? `<p class=meta>${esc(m.note)}</p>` : ''}<pre class=mailb>${esc(m.body).replace(/(https?:\/\/\S+)/g, '<a href="$1" target=_blank rel=noopener>$1</a>').replace(/\[대상\]/g, '<b class=mt>[대상]</b>')}</pre></details>`).join('')}</div>`;
+}
 async function regsHtml() {
   const us = Object.values(updates);
   const rows = idx.map(r => {
@@ -1016,6 +1026,7 @@ async function render() {
   else if (view === 'new') el.innerHTML = await newHtml();
   else if (view === 'verify') el.innerHTML = await verifyHtml();
   else if (view === 'regs') el.innerHTML = await regsHtml();
+  else if (view === 'mail') el.innerHTML = A.db ? await mailHtml() : '<div class=empty>공유 저장소에 연결되어 있을 때만 볼 수 있습니다.</div>';
   else el.innerHTML = `<div class=empty><h2 style="margin:0 0 8px">개정 번역</h2>매월 첫 영업일 오전, 자동 확인 작업이 KRX 법무포털의 <b>최근 제·개정규정</b> 목록에서 전달에 개정된 대상 규정을 찾아 바뀐 조문만 골라 사례를 만들고, 기존 영문 번역과 대조한 가번역을 붙여 둡니다. 사례를 열어 번역을 맡기고(번역 의뢰서 내보내기), 받은 번역을 입력해 검수한 뒤, 업로드용 영문 전문을 내보내면 됩니다.<br><br>번역업체 번역본을 받았으면 <b>+ 번역 검증</b>에서 신·구조문대비표(.hwp)와 번역본(.docx)을 함께 올려 검증하세요.</div>`;
   el.scrollTop = top;
   const pr = $('#progtxt'); if (pr) { const us = Object.values(updates); pr.textContent = `진행 중 ${us.filter(u => u.status !== 'done').length}건 · 완료 ${us.filter(u => u.status === 'done').length}건`; $('#pb').innerHTML = ''; }

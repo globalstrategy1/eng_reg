@@ -97,7 +97,12 @@ r = run()
 assert not r.get('failed') and not r.get('skipped'), r
 subjects = [s for s, _ in SENT]
 assert any('점검 복구' in s and '1건' in s for s in subjects), subjects
-assert any(s == '[KRX] 2026-12 규정 변경 1건' for s in subjects), subjects
+assert any(s.startswith('[KRX] 2026-12 규정 변경 1건 (번역 대상 ') for s in subjects), subjects
+# 포털 '점검 메일'에서 볼 수 있게 제목·본문이 남는다
+box = {k: doc('meta/inbox/mails/2026-12-' + k) for k in ('fail', 'recovered', 'list')}
+assert all(v and v['sent'] for v in box.values()), box
+assert '점검 실패' in box['fail']['subject'] and "'개정 없음'이 아니라" in box['fail']['body']
+assert '파생상품시장 업무규정 시행세칙' in box['list']['body'] and box['list']['subject'] in subjects
 assert doc('monthlyCheck/2026-12')['status'] == 'ok'
 
 # 4) 정상 처리된 달은 이후 날짜에 다시 돌지 않음
@@ -109,6 +114,8 @@ NOW[0] = real_dt.datetime(2027, 2, 1, 7, 30, tzinfo=detector.KST)
 detector.Portal.recent = lambda self: []
 run()
 assert len(SENT) == n and doc('monthlyCheck/2027-01')['status'] == 'ok'
+nochg = doc('meta/inbox/mails/2027-01-list')
+assert nochg and not nochg['sent'] and '변경 없음' in nochg['subject'] and '보내지 않았습니다' in nochg['note'], nochg
 print('detector_alerts ok:', [s for s, _ in SENT])
 if os.environ.get('SHOW'):
     for s, m in SENT: print('\n=== ' + s + '\n' + m)

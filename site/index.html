@@ -147,8 +147,8 @@ details.alt{margin-top:22px;border-top:1px solid var(--line);padding-top:8px}
 .ail{margin:0;padding-left:1.3em;display:grid;gap:10px;font-size:14px}.ail li{padding-left:2px}.ail .i상>div:first-child b{color:var(--acc)}.ail .i중>div:first-child b{color:var(--hold)}
 .aiq{margin:3px 0;overflow-wrap:anywhere}.air{color:var(--mute);margin-top:3px}
 @media(max-width:900px){.vsteps{grid-template-columns:minmax(0,1fr)}}
-.wfbtns{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
-.wfbtns .btn{flex:1;min-height:44px}.btn.on{border-color:var(--ink);font-weight:700}
+.wfbtns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.wfbtns .btn{flex:1 1 calc(50% - 4px);min-height:40px;white-space:nowrap}.btn.on{border-color:var(--ink);font-weight:700}
 .wfg{display:flex;justify-content:space-between;padding:10px 14px 6px;font-size:13px;color:var(--mute);font-weight:700;border-bottom:1px solid var(--line);background:var(--panel)}
 .wfe{padding:8px 14px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
 .dot.st0{border-color:var(--acc)}.dot.st1{background:#8fb0ff;border-color:#8fb0ff}.dot.st2{background:var(--hold);border-color:var(--hold)}.dot.st3{background:#7b5cff;border-color:#7b5cff}.dot.st4{background:var(--ok);border-color:var(--ok)}
@@ -187,6 +187,10 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 @media(max-width:899px){.main{grid-template-columns:minmax(0,1fr)}.list{border-right:0}.detail{display:none}.app.open .list{display:none}.app.open .detail{display:block}.app.open .filters{display:none}.back{display:inline-flex}.prog .pb{width:70px}}
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto}.tabs{grid-column:1/-1;grid-row:2}.bar h1{font-size:18px}.prog span.t{display:none}.blk{grid-template-columns:minmax(0,1fr);gap:2px}.stamp{min-height:56px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* 점검 메일 */
+.mailc{border:1px solid var(--line);margin:8px 0;padding:0 12px}.mailc summary{cursor:pointer;padding:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.mk{font-size:12px;padding:2px 8px;border:1px solid var(--line)}.mk.fail{border-color:var(--no);color:var(--no)}.mk.recovered{border-color:var(--ok);color:var(--ok)}
+.mailb{white-space:pre-wrap;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);padding:10px;margin:0 0 12px;overflow-x:auto}.mt{color:var(--band)}
 /* 부칙 검토 */
 .adtop{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;margin-bottom:4px}.adtop h2{margin:0;font-size:18px}
 .adcard{border:1px solid var(--line);margin:8px 0;background:var(--bg)}
@@ -245,7 +249,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <script src="hwp.js?v=sin1"></script>
 <script src="sinparse.js?v=add2"></script>
 <script src="home.js"></script>
-<script src="workflow.js?v=add2"></script>
+<script src="workflow.js?v=mail1"></script>
 <script src="addenda.js?v=add2"></script>
 <script>
 {

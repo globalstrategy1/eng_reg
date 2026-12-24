@@ -411,10 +411,29 @@ def first_business_day(year, month):
     return day
 
 
-def monthly_email(recent, period):
+def save_mail(kind, period, subject, lines, sent, note=""):
+    """포털 '점검 메일'에서 볼 수 있도록 메일 제목·본문과 발송 여부를 남긴다 (meta/inbox/mails/{period}-{kind})."""
+    try:
+        put_doc(f"meta/inbox/mails/{period}-{kind}", {"kind": kind, "period": period, "subject": subject, "body": "\n".join(lines),
+                                                       "sent": bool(sent), "note": note, "at": dt.datetime.now(dt.timezone.utc).isoformat()})
+    except Exception as ex:
+        print("Mail record requires review:", type(ex).__name__)
+
+
+def monthly_email(recent, period, targets=None):
     rows = sorted((r for r in recent if r["promuldt"].startswith(period + "-")),
                   key=lambda r: (r["promuldt"], r["title"]))
-    if not rows or not dt.time(7, 30) <= dt.datetime.now(KST).time() < dt.time(8, 29):
+    mark = lambda r: "[대상] " if targets and norm(r["title"]) in targets else ""
+    lines = [f"{r['promuldt']}  {r['revcd']}  {mark(r)}{r['title']}" for r in rows]
+    n_target = sum(1 for r in rows if mark(r))
+    subject = f"[KRX] {period} 규정 변경 {len(rows)}건" + (f" (번역 대상 {n_target}건)" if targets is not None else "")
+    if not rows:
+        save_mail("list", period, f"[KRX] {period} 규정 변경 없음", ["지난달 법무포털에 공포된 제·개정 규정이 없습니다."], False,
+                  "개정이 없어 메일은 보내지 않았습니다")
+        return
+    body = lines + ["", "[대상] = 영문규정운영포탈에서 번역을 관리하는 규정", PORTAL + "/out/regulation/regulationMain.do"]
+    if not dt.time(7, 30) <= dt.datetime.now(KST).time() < dt.time(8, 29):
+        save_mail("list", period, subject, body, False, "정기 발송 시간(07:30~08:29)이 지나 메일은 보내지 않았습니다")
         return
     from botocore.config import Config
     client = boto3.client("sns", config=Config(connect_timeout=3, read_timeout=5,
@@ -424,14 +443,17 @@ def monthly_email(recent, period):
         DDB.put_item(Item={**key, "status": "sending"}, ConditionExpression="attribute_not_exists(id)")
     except DDB.meta.client.exceptions.ConditionalCheckFailedException:
         return
-    lines = [f"{r['promuldt']}  {r['revcd']}  {r['title']}" for r in rows]
     if dt.datetime.now(KST).time() >= dt.time(8, 29):
         DDB.put_item(Item={**key, "status": "deadline"})
+        save_mail("list", period, subject, body, False, "정기 발송 시간(07:30~08:29)이 지나 메일은 보내지 않았습니다")
         return
-    response = client.publish(TopicArn=os.environ["ALERT_TOPIC"],
-                              Subject=f"[KRX] {period} 규정 변경 {len(rows)}건",
-                              Message="\n".join(lines + ["", PORTAL + "/out/regulation/regulationMain.do"]))
+    try:
+        response = client.publish(TopicArn=os.environ["ALERT_TOPIC"], Subject=subject[:100], Message="\n".join(body))
+    except Exception:
+        save_mail("list", period, subject, body, False, "메일 발송 요청이 실패했습니다")
+        raise
     DDB.put_item(Item={**key, "status": "submitted", "messageId": response["MessageId"]})
+    save_mail("list", period, subject, body, True)
 
 
 CHECK_RETRY_WAITS = (0, 90)          # 같은 실행 안에서 포털 조회 재시도 간격(초). Lambda 제한시간 600초 안에 끝나도록 2회
@@ -466,6 +488,7 @@ def alert_mail(kind, period, subject, lines):
     topic = os.environ.get("ALERT_TOPIC")
     if not topic:
         print("ALERT_TOPIC not set; skipped", kind)
+        save_mail(kind, period, subject, lines, False, "메일 받는 곳이 설정되지 않아 보내지 않았습니다")
         return False
     key = {"coll": "monthlyMail", "id": f"{period}-{kind}"}
     try:
@@ -474,8 +497,13 @@ def alert_mail(kind, period, subject, lines):
         return False
     from botocore.config import Config
     client = boto3.client("sns", config=Config(connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 2}))
-    response = client.publish(TopicArn=topic, Subject=subject[:100], Message="\n".join(lines))
+    try:
+        response = client.publish(TopicArn=topic, Subject=subject[:100], Message="\n".join(lines))
+    except Exception:
+        save_mail(kind, period, subject, lines, False, "메일 발송 요청이 실패했습니다")
+        raise
     DDB.put_item(Item={**key, "status": "submitted", "messageId": response["MessageId"]})
+    save_mail(kind, period, subject, lines, True)
     return True
 
 
@@ -622,7 +650,7 @@ def handler(event, context):
         check_recovered(period, recent, attempts)
     if event.get("trigger") == "schedule" and not dry:
         try:
-            monthly_email(recent, period)
+            monthly_email(recent, period, set(by_title))
         except Exception as exc:
             print("Monthly email submission requires review:", type(exc).__name__)
     key = _param(CLAUDE_PARAM)
