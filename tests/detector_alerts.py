@@ -65,6 +65,7 @@ class FakePortal:
             raise urllib.error.HTTPError(detector.PORTAL + '/out/index.do', 403, 'Forbidden', {}, None)
     def recent(self):
         return [{'title': '파생상품시장 업무규정 시행세칙', 'bookid': '1', 'promuldt': '2026-12-15', 'startdt': '', 'revcd': '일부개정'}]
+RealPortal = detector.Portal
 detector.Portal = FakePortal
 
 def at(day, hh=7, mm=30):

@@ -116,7 +116,7 @@ Resources:
                 Resource: !GetAtt Table.Arn
               - Effect: Allow
                 Action: s3:GetObject
-                Resource: [!Sub '${SiteBucket.Arn}/baseline/*', !Sub '${SiteBucket.Arn}/uploads/*']
+                Resource: [!Sub '${SiteBucket.Arn}/baseline/*', !Sub '${SiteBucket.Arn}/uploads/*', !Sub '${SiteBucket.Arn}/templates/*']
               - Effect: Allow
                 Action: s3:DeleteObject
                 Resource: !Sub '${SiteBucket.Arn}/uploads/*'

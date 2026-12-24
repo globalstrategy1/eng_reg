@@ -4,6 +4,7 @@ regulations with the effective text (baseline in S3 + completed updates in Dynam
 update cases for changed articles, and summarise each case with Claude Opus (Anthropic API key in SSM)."""
 import datetime as dt
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -11,6 +12,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 
 import anthropic
 import boto3
@@ -108,6 +111,7 @@ class Portal:
                           {"Content-Type": "application/x-www-form-urlencoded"})
         res = krxparse.parse(html)
         res["byul"] = krxparse.parse_byul(html)
+        res["addenda"] = krxparse.parse_addenda(html)
         return res
 
 
@@ -152,7 +156,72 @@ CHL = {"new": "신설", "modified": "개정", "deleted": "삭제"}
 
 
 def art_label(i):
+    m = re.match(r"^add-(d?)(\d+)-(\d+)(?:-(\d+))?$", i)
+    if m:
+        who = f"제{m[2]}호" if not m[1] else (f"{m[2][:4]}.{int(m[2][4:6])}.{int(m[2][6:8])}." if len(m[2]) == 8 else "")
+        return f"부칙 {who}" + ("" if m[3] == "0" else f" 제{m[3]}조" + (f"의{m[4]}" if m[4] else ""))
     return "제" + i.replace("-", "조의") + ("" if "-" in i else "조")
+
+
+# ---------- English addenda (영문 Word 기준본 templates/NN.docx 의 ADDENDA) ----------
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_MON = {m: i + 1 for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August",
+                                         "September", "October", "November", "December"])}
+
+
+def en_addenda(no):
+    """[{no, date, arts:{'4': (title, text), '0': ('', text)}}] — 읽지 못하면 []."""
+    try:
+        raw = S3.get_object(Bucket=BUCKET, Key=f"templates/{no}.docx")["Body"].read()
+        body = ET.fromstring(zipfile.ZipFile(io.BytesIO(raw)).read("word/document.xml")).find(_W + "body")
+    except Exception as ex:
+        print("English template not read:", no, type(ex).__name__)
+        return []
+    ptext = lambda p: "".join(t.text or "" for t in p.iter(_W + "t")).strip()
+    items = []
+    for el in body:
+        if el.tag == _W + "p":
+            items.append(ptext(el))
+        elif el.tag == _W + "tbl":
+            items.extend("| " + " | ".join(" ".join(ptext(p) for p in tc.iter(_W + "p")) for tc in tr.findall(_W + "tc")) + " |"
+                         for tr in el.findall(_W + "tr"))
+    out, cur, art = [], None, None
+    for t in items:
+        if re.match(r"^(ADDENDA|ADDENDUM)\b", t, re.I):
+            cur = {"no": "", "date": "", "arts": {}}; out.append(cur); art = None
+            continue
+        if cur is None or not t:
+            continue
+        if not cur["arts"] and re.match(r"^\(.*\)$", t) and not (cur["no"] or cur["date"]):
+            mn = re.search(r"No\.\s*(\d+)", t)
+            md = re.search(r"(" + "|".join(_MON) + r")\s+(\d{1,2}),\s*(\d{4})", t)
+            cur["no"] = mn.group(1) if mn else ""
+            cur["date"] = f"{md.group(3)}-{_MON[md.group(1)]:02d}-{int(md.group(2)):02d}" if md else ""
+            continue
+        m = re.match(r"^§\s*(\d+)(?:-(\d+))?\.?\s*(.*)$", t)
+        if m and len(t) < 220:
+            art = m.group(1) + ("-" + m.group(2) if m.group(2) else "")
+            cur["arts"][art] = (m.group(3).strip(), "")
+            continue
+        key = art or "0"
+        title, text = cur["arts"].get(key, ("", ""))
+        cur["arts"][key] = (title, (text + "\n" + t).strip())
+    return out
+
+
+def fill_english(no, changes):
+    """부칙 변경 조문에 기존 영문(enOld/et)을 붙인다. 번호로 찾고, 번호가 없으면 날짜로 찾는다."""
+    adds = [c for c in changes if c["id"].startswith("add-") and c["change"] != "new"]
+    if not adds:
+        return
+    ens = en_addenda(no)
+    for c in adds:
+        a, art = c["addenda"], c["id"].rsplit("-", 1)[1] if c["id"].count("-") == 2 else "-".join(c["id"].split("-")[2:])
+        cands = [e for e in ens if a["no"] and e["no"] == a["no"]] or [e for e in ens if a["date"] and e["date"] == a["date"]]
+        if len(cands) > 1:
+            cands = [e for e in cands if e["date"] == a["date"]] or cands[:1]
+        if cands and art in cands[0]["arts"]:
+            c["et"], c["enOld"] = cands[0]["arts"][art]
 
 
 def summary_header(model):
@@ -586,14 +655,19 @@ def handler(event, context):
             changes = compare(effective(r["no"]), new)
             byul = []
             try:
-                byul = krxparse.compare_byul(portal.view(eff_book)["byul"], nv["byul"])
+                ov = portal.view(eff_book)
+                byul = krxparse.compare_byul(ov["byul"], nv["byul"])
+                add_changes = krxparse.compare_addenda(ov["addenda"], nv["addenda"])
+                fill_english(r["no"], add_changes)
+                changes += add_changes
             except Exception as ex:
-                notes.append(f"{r['regKo']}: 직전본 별표 목록을 읽지 못함({type(ex).__name__})")
+                notes.append(f"{r['regKo']}: 직전본 별표·부칙을 읽지 못함({type(ex).__name__})")
         except Exception as ex:
             notes.append(f"{r['regKo']}: 수집 실패({type(ex).__name__})"); continue
         if not changes and not byul:
-            notes.append(f"{r['regKo']} {e['promuldt']}: 본문·별표 변경 없음(부칙·시행일만 변경)"); continue
-        counts = {"new": 0, "modified": 0, "deleted": 0, "byul": len(byul)}
+            notes.append(f"{r['regKo']} {e['promuldt']}: 본문·부칙·별표 변경 없음"); continue
+        counts = {"new": 0, "modified": 0, "deleted": 0, "byul": len(byul),
+                  "addenda": sum(1 for c in changes if c["id"].startswith("add-"))}
         for c in changes:
             counts[c["change"]] += 1
         byul_lines = "\n".join(f"- {b['label'].split('<')[0].strip()} ({CHL[b['change']]})" for b in byul)

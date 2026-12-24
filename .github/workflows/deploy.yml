@@ -45,6 +45,7 @@ jobs:
           pip install --quiet -r lambda/detector/requirements.txt
           for t in tests/*.js; do node "$t"; done
           python tests/detector_alerts.py
+          python tests/detector_addenda.py
       - name: JSON files parse
         run: python -c "import json,glob; [json.load(open(f, encoding='utf-8')) for f in glob.glob('site/**/*.json', recursive=True)]"
       - name: No secrets in the repository

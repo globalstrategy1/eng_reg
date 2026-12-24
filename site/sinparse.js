@@ -266,12 +266,12 @@ function diffChanges(oldT, newT) {
 }
 function label(id) {
   const m = String(id).match(/^add-([^-]+)-(\d+)(?:-(\d+))?$/);
-  if (m) return `부칙 ${/^\d+$/.test(m[1]) ? `제${m[1]}호` : m[1].startsWith('d') ? `(${m[1].slice(1, 5)}.${+m[1].slice(5, 7)}.${+m[1].slice(7, 9)}.)` : ''} 제${m[2]}조${m[3] ? '의' + m[3] : ''}`;
+  if (m) return `부칙 ${/^\d+$/.test(m[1]) ? `제${m[1]}호` : /^d\d{8}$/.test(m[1]) ? `(${m[1].slice(1, 5)}.${+m[1].slice(5, 7)}.${+m[1].slice(7, 9)}.)` : ''}${m[2] === '0' ? '' : ` 제${m[2]}조${m[3] ? '의' + m[3] : ''}`}`;
   return '제' + id.replace('-', '조의') + (id.includes('-') ? '' : '조');
 }
 function enLabel(id) {
   const m = String(id).match(/^add-([^-]+)-(\d+)(?:-(\d+))?$/);
-  if (m) return `Addenda${/^\d+$/.test(m[1]) ? ` (Regulation No. ${m[1]})` : ''}, §${m[2]}${m[3] ? '-' + m[3] : ''}`;
+  if (m) return `Addenda${/^\d+$/.test(m[1]) ? ` (Regulation No. ${m[1]})` : ''}${m[2] === '0' ? '' : `, §${m[2]}${m[3] ? '-' + m[3] : ''}`}`;
   return '§' + id;
 }
 
