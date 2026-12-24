@@ -207,17 +207,22 @@ function splitVendor(paras) {
     a.paras.forEach((p, i) => { if (i) text += '\n'; for (const r of p.runs) { const s = text.length; text += r.t; if ((r.hl || r.ins) && r.t.trim()) hl.push([s, text.length]); } });
     const t = text.replace(/\s+$/, '');
     const m = []; for (const r of hl.map(([s, e]) => [s, Math.min(e, t.length)]).filter(([s, e]) => e > s)) { const l = m[m.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else m.push(r); }
-    return { id: a.id, title: a.title, text: t, hl: m };
+    return { id: a.id, title: a.title, text: t, hl: m, ...(a.add ? { add: a.add } : {}) };
   };
-  let supplement = '';
+  // 부칙: "ADDENDA" 다음 머리글의 개정번호(없으면 날짜)로 구분 → add-2342-4 / add-d20250709-4
+  let supplement = '', head = null, expectHead = false;
   for (const p of ps) {
-    if (/^\s*(?:ADDENDA|ADDENDUM|SUPPLEMENTARY PROVISIONS)\s*$/i.test(p.text)) {
-      supplement = 'unknown'; c = null; continue;
+    const tx = p.text.trim();
+    if (/^(?:ADDENDA|ADDENDUM|SUPPLEMENTARY PROVISIONS)\b/i.test(tx) && tx.length < 200) {
+      head = KRXSIN.enAddHead(tx); supplement = head.key || 'unknown'; expectHead = !head.key; c = null; continue;
     }
-    const regulation = p.text.match(/^\s*\(Regulation No\.\s*(\d+)\s*\//i);
-    if (supplement && regulation) { supplement = regulation[1]; c = null; continue; }
+    if (expectHead && tx) {
+      expectHead = false;
+      if (/^\(.*\)$|^Regulation No\./i.test(tx) && tx.length < 200) { head = KRXSIN.enAddHead(tx); supplement = head.key || 'unknown'; c = null; continue; }
+    }
+    if (supplement && /^\(Regulation No\.\s*\d+/i.test(tx)) { head = KRXSIN.enAddHead(tx); supplement = head.key; c = null; continue; }
     const mm = p.text.match(/^\s*§\s?(\d+)(?:-(\d+))?(?:\.\s*|\s+)(?=[A-Z\[(]|$)(.*)$/);
-    if (mm && p.text.trim().length < 220) { c = { id: (supplement ? 'add-' + supplement + '-' : '') + mm[1] + (mm[2] ? '-' + mm[2] : ''), title: mm[3].trim(), paras: [] }; out.push(c); continue; }
+    if (mm && p.text.trim().length < 220) { c = { id: (supplement ? 'add-' + supplement + '-' : '') + mm[1] + (mm[2] ? '-' + mm[2] : ''), title: mm[3].trim(), paras: [], ...(supplement ? { add: { no: head.no, date: head.date } } : {}) }; out.push(c); continue; }
     if (c) c.paras.push(p);
   }
   return { arts: out.map(pack), whole: pack({ id: '', title: '', paras: ps.filter(p => p.text.trim()) }) };
@@ -226,6 +231,7 @@ async function upload(file) {
   if (!/\.docx$/i.test(file.name)) { A.toast('.docx 파일만 올릴 수 있습니다'); return; }
   let paras; try { paras = await KRXDOCX.read(file); } catch (e) { A.toast('문서를 읽지 못했습니다. Word(.docx) 파일인지 확인해 주세요'); return; }
   const { arts: va, whole } = splitVendor(paras), list = caseArts(), need = list.filter(a => a.change !== 'deleted');
+  KRXSIN.alignAddenda(va, list);
   if (!va.length && need.length === 1 && whole.text) va.push({ ...whole, id: need[0].id });
   const ids = new Set(list.map(a => a.id)), now = new Date().toISOString();
   let n = 0;
@@ -843,6 +849,7 @@ async function onDocFile(f) {
 }
 async function startVerify() {
   if (vf.busy) return; vf.busy = true; render();
+  KRXSIN.alignAddenda(vf.doc.arts, vf.sin);
   const r = idx.find(x => x.no === vf.no), { arts: base } = await effective(vf.no), bm = Object.fromEntries(base.map(x => [x.id, x])), dm = Object.fromEntries(vf.doc.arts.map(x => [x.id, x]));
   const now = new Date().toISOString(), uid = 'v-' + vf.no + '-' + Date.now().toString(36);
   const counts = { new: 0, modified: 0, deleted: 0 }; vf.sin.forEach(s => counts[s.change]++);
@@ -1134,7 +1141,7 @@ async function finish(uid, confirmed) {
   }
   for (const a of list) {
     const body = a.change === 'deleted' ? { ko: a.koNew || '삭제', kt: a.kt || '', en: '', et: `[Deleted on ${u.koDate}]`, del: true } : { ko: a.koNew, kt: a.kt || '', en: a.final || a.draft || '', et: a.finalTitle || a.draftTitle || a.et || '', del: false };
-    if (!(await write(`current/${u.no}/articles/${a.id}`, { ...body, ...(a.id.startsWith('add-') ? {enOld:a.enOld || ''} : {}), koDate: u.koDate, upd: uid, at: new Date().toISOString() }))) return;
+    if (!(await write(`current/${u.no}/articles/${a.id}`, { ...body, ...(a.id.startsWith('add-') ? {enOld:a.enOld || '', addenda:a.addenda || null} : {}), koDate: u.koDate, upd: uid, at: new Date().toISOString() }))) return;
   }
   if (u.bookid) await write('current/' + u.no, { bookid: u.bookid, koDate: u.koDate, upd: uid, at: new Date().toISOString() });
   await write('updates/' + uid, { status: 'done', doneAt: new Date().toISOString(), doneBy: A.me || null }, true);

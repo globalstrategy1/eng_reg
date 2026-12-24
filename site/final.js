@@ -30,7 +30,7 @@
     if (d) {
       const s = await d.collection('current/' + no + '/articles').get();
       for (const x of s.docs) { const v = x.data(), o = m[x.id] || { id: x.id };
-        m[x.id] = { ...o, id: x.id, kt: v.kt ?? o.kt, ko: v.ko ?? '', en: v.en ?? '', et: v.et ?? o.et, del: !!v.del, enOld:v.enOld || '', upDate: v.koDate || '' }; }
+        m[x.id] = { ...o, id: x.id, kt: v.kt ?? o.kt, ko: v.ko ?? '', en: v.en ?? '', et: v.et ?? o.et, del: !!v.del, enOld:v.enOld || '', addDate:(v.addenda||{}).date || '', upDate: v.koDate || '' }; }
     }
     const cur = d ? await d.doc('current/' + no).get() : null;
     const curDate = (cur && cur.exists && cur.data().koDate) || '';
@@ -61,9 +61,9 @@
         else if (!a.del && review) blocks.push({p:[{t:'[번역 없음]',hl:true}]});
         continue;
       }
-      if (a.del && !o.del && (o.en || id.startsWith('add-'))) {plan.push({id,kind:'deleted',title:a.et});continue;}
+      if (a.del && !o.del && (o.en || id.startsWith('add-'))) {plan.push({id,kind:'deleted',title:a.et,addDate:a.addDate});continue;}
       if (!en || (en===o.en && a.et===o.et)) continue;
-      plan.push({id,kind:o.en?'edit':'new',title:a.et!==o.et?a.et:null,
+      plan.push({id,kind:o.en?'edit':'new',title:a.et!==o.et?a.et:null,addDate:a.addDate,
         oldLines:(o.en || a.enOld || '').split('\n'),newLines:en===o.en?null:en.split('\n')});
     }
     let blob,stats={missing:[]};

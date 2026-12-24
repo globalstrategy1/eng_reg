@@ -275,5 +275,30 @@ function enLabel(id) {
   return '§' + id;
 }
 
-root.KRXSIN = { parse, restoreLine, restoreCell, diffChanges, fragsOf, label, enLabel, kindOf, CIRC, RE_HEAD, RE_SAME, RE_NEW, RE_DEL };
+// 영문 ADDENDA 머리글에서 개정번호·날짜 읽기: "(Regulation No. 2342 / July 9, 2025)", "(July22, 2005)", "ADDENDA (No. 932, may 30, 2025)" 등
+const EN_MON = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function enAddHead(text) {
+  const t = String(text || '');
+  const no = (t.match(/No\.\s*(\d+)/i) || [])[1] || '';
+  const d = t.match(new RegExp('(' + EN_MON.join('|') + ')\\s*(\\d{1,2})\\s*,\\s*(\\d{4})', 'i'));
+  const date = d ? `${d[3]}-${String(EN_MON.indexOf(d[1].toLowerCase()) + 1).padStart(2, '0')}-${d[2].padStart(2, '0')}` : '';
+  return { no, date, key: no || (date ? 'd' + date.replace(/-/g, '') : '') };
+}
+// 번역본 부칙 조문(v.add = {no,date})의 id를 국문 부칙 조문 id에 맞춘다: 번호가 같거나, 번호가 없으면 날짜가 같은 부칙의 같은 조
+function alignAddenda(va, targets) {
+  const ids = new Set(targets.map(t => t.id)), info = t => t.addenda || t.add || {};
+  const art = id => String(id).split('-').slice(2).join('-');
+  const moved = [];
+  for (const v of va) {
+    if (!v.add || ids.has(v.id) || !/^add-/.test(v.id)) continue;
+    const same = targets.filter(t => /^add-/.test(t.id) && art(t.id) === art(v.id));
+    const byNo = v.add.no ? same.filter(t => info(t).no === v.add.no || t.id.split('-')[1] === v.add.no) : [];
+    const byDate = v.add.date ? same.filter(t => info(t).date === v.add.date || t.id.split('-')[1] === 'd' + v.add.date.replace(/-/g, '')) : [];
+    const hit = byNo.length === 1 ? byNo[0] : !byNo.length && byDate.length === 1 ? byDate[0] : null;
+    if (hit && !va.some(o => o !== v && o.id === hit.id)) { moved.push([v.id, hit.id]); v.id = hit.id; }
+  }
+  return moved;
+}
+
+root.KRXSIN = { enAddHead, alignAddenda, parse, restoreLine, restoreCell, diffChanges, fragsOf, label, enLabel, kindOf, CIRC, RE_HEAD, RE_SAME, RE_NEW, RE_DEL };
 })(typeof window !== 'undefined' ? window : globalThis);

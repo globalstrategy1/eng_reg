@@ -145,18 +145,24 @@
     for (const it of plan) {
       if (it.id.startsWith('add-')) {
         // An addendum article must have one exact regulation-number and article-number anchor.
+        // 개정번호(add-2342-4)로 찾고, 영문에 번호가 없으면 공포일(add-d20250709-4 또는 it.addDate)로 찾는다
         const [, number, ...parts] = it.id.split('-');
-        const article=parts.join('-'), matches=[];
-        let inAddendum=false, active='';
+        const article=parts.join('-'), byNo=[], byDate=[];
+        const want=number.startsWith('d') ? number : (it.addDate ? 'd'+it.addDate.replace(/-/g,'') : '');
+        const headOf=t=>window.KRXSIN ? KRXSIN.enAddHead(t) : {no:(t.match(/No\.\s*(\d+)/i)||[])[1]||'',date:''};
+        let inAddendum=false, active={no:'',date:''}, expect=false;
         for (const node of nodes) {
           if (node.localName!=='p') continue;
           const t=ptext(node).trim();
-          if (ADD.test(t)) {inAddendum=true;active='';}
+          if (ADD.test(t)) {inAddendum=true;active=headOf(t);expect=!active.no&&!active.date;continue;}
           if (!inAddendum) continue;
-          const reg=t.match(/^\(Regulation No\.\s*(\d+)\s*\//i);
-          if (reg) active=reg[1];
-          if (active===number && t.match(HEAD)?.[1]===article) matches.push(node);
+          if (expect && t) {expect=false; if (/^\(.*\)$|^Regulation No\./i.test(t) && t.length<200) {active=headOf(t);continue;}}
+          if (/^\(Regulation No\.\s*\d+/i.test(t)) {active=headOf(t);continue;}
+          if (t.match(HEAD)?.[1]!==article) continue;
+          if (active.no && active.no===number) byNo.push(node);
+          else if (want && active.date && 'd'+active.date.replace(/-/g,'')===want) byDate.push(node);
         }
+        const matches=byNo.length ? byNo : byDate;
         if (matches.length!==1) {stats.missing.push(it.id); continue;}
         const heading=matches[0];
         const lines=range(heading,nodes).flatMap(n=>n.localName==='p'?[n]:[...n.getElementsByTagNameNS(W,'p')]).filter(p=>ptext(p).trim());
