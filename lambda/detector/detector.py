@@ -365,6 +365,92 @@ def monthly_email(recent, period):
     DDB.put_item(Item={**key, "status": "submitted", "messageId": response["MessageId"]})
 
 
+CHECK_RETRY_WAITS = (0, 90)          # 같은 실행 안에서 포털 조회 재시도 간격(초). Lambda 제한시간 600초 안에 끝나도록 2회
+
+
+def portal_recent_with_retry(waits=CHECK_RETRY_WAITS):
+    """법무포털 접속 + 최근 제·개정 목록 조회. 실패하면 잠시 뒤 다시 시도하고, 끝내 실패하면 마지막 오류를 올린다."""
+    last = None
+    for i, wait in enumerate(waits):
+        if wait:
+            time.sleep(wait)
+        try:
+            portal = Portal()
+            return portal, portal.recent(), i + 1
+        except Exception as ex:
+            last = ex
+            print(f"Portal attempt {i + 1}/{len(waits)} failed:", type(ex).__name__, str(ex)[:160])
+    last.attempts = len(waits)
+    raise last
+
+
+def failure_reason(ex):
+    if isinstance(ex, urllib.error.HTTPError):
+        return f"법무포털이 접속을 거부했습니다(HTTP {ex.code})" + (". AWS 접속 위치가 차단된 것으로 보입니다" if ex.code == 403 else "")
+    if isinstance(ex, (urllib.error.URLError, TimeoutError, OSError)):
+        return "법무포털에 연결하지 못했습니다(응답 없음 또는 연결 끊김)"
+    return f"법무포털 응답을 읽지 못했습니다({type(ex).__name__})"
+
+
+def alert_mail(kind, period, subject, lines):
+    """kind별로 한 달에 한 번만 보낸다(중복 발송 방지). 보내면 True."""
+    topic = os.environ.get("ALERT_TOPIC")
+    if not topic:
+        print("ALERT_TOPIC not set; skipped", kind)
+        return False
+    key = {"coll": "monthlyMail", "id": f"{period}-{kind}"}
+    try:
+        DDB.put_item(Item={**key, "status": "sending"}, ConditionExpression="attribute_not_exists(id)")
+    except DDB.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
+    from botocore.config import Config
+    client = boto3.client("sns", config=Config(connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 2}))
+    response = client.publish(TopicArn=topic, Subject=subject[:100], Message="\n".join(lines))
+    DDB.put_item(Item={**key, "status": "submitted", "messageId": response["MessageId"]})
+    return True
+
+
+def check_failed(period, ex, scheduled, today):
+    """조회 실패를 점검 기록에 남기고, 정기 점검이면 담당자에게 실패 메일을 보낸다."""
+    reason = failure_reason(ex)
+    attempts = getattr(ex, "attempts", 1)
+    stamp = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    put_doc(f"monthlyCheck/{period}", {"status": "failed", "reason": reason, "error": f"{type(ex).__name__}: {str(ex)[:200]}",
+                                        "attempts": attempts, "at": dt.datetime.now(dt.timezone.utc).isoformat()})
+    put_doc("meta/job", {"lastRun": dt.datetime.now(dt.timezone.utc).isoformat(), "period": period, "checked": 0, "found": 0,
+                         "failed": True, "note": f"{stamp} 점검 실패: {reason} (시도 {attempts}회)", "aiModels": [],
+                         "trigger": "schedule" if scheduled else "manual"})
+    if not scheduled:
+        return
+    retry = "다음 날 07:30에 자동으로 다시 시도합니다(매월 10일까지)." if today.day < 10 else "이번 달 자동 재시도 기간(10일)이 끝났습니다."
+    try:
+        alert_mail("fail", period, f"[KRX] {period} 규정 점검 실패 - 수동 확인 필요", [
+            f"{stamp} 정기 점검에서 법무포털 최근 제·개정 목록을 읽지 못했습니다.",
+            f"원인: {reason}", f"시도: {attempts}회", "",
+            "이 메일은 '개정 없음'이 아니라 '확인하지 못함'이라는 뜻입니다.", retry, "",
+            "수동 확인: 아래 법무포털 최근개정 목록에서 지난달 공포 건을 확인하거나,",
+            "영문규정운영포탈의 수집 스크립트로 PC에서 수집해 주세요.",
+            PORTAL + "/out/regulation/regulationMain.do"])
+    except Exception as mail_ex:
+        print("Failure email requires review:", type(mail_ex).__name__)
+
+
+def check_recovered(period, recent, attempts):
+    prev = get_doc(f"monthlyCheck/{period}") or {}
+    put_doc(f"monthlyCheck/{period}", {"status": "ok", "attempts": attempts, "at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                                        **({"recoveredFrom": prev.get("reason", "")} if prev.get("status") == "failed" else {})})
+    if prev.get("status") != "failed":
+        return
+    n = sum(1 for r in recent if r["promuldt"].startswith(period + "-"))
+    try:
+        alert_mail("recovered", period, f"[KRX] {period} 규정 점검 복구 - 지난달 공포 {n}건", [
+            f"앞서 실패했던 {period} 정기 점검이 {dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M')}에 정상 완료되었습니다.",
+            f"지난달 공포 건수: {n}건" + (" (개정 목록은 별도 메일로 보냅니다)" if n else " (개정 없음)"),
+            PORTAL + "/out/regulation/regulationMain.do"])
+    except Exception as mail_ex:
+        print("Recovery email requires review:", type(mail_ex).__name__)
+
+
 # ---------- main ----------
 def handler(event, context):
     AI_LOG.clear()
@@ -412,7 +498,10 @@ def handler(event, context):
         today = scheduled_now.date()
         fb = first_business_day(today.year, today.month)
         if today != fb:
-            return {"skipped": True, "today": today.isoformat(), "firstBusinessDay": fb.isoformat()}
+            # 첫 영업일 점검이 실패했던 달은 10일까지 매일 다시 시도한다
+            prev_period = (today.replace(day=1) - dt.timedelta(days=1)).strftime("%Y-%m")
+            if not (today > fb and (get_doc(f"monthlyCheck/{prev_period}") or {}).get("status") == "failed"):
+                return {"skipped": True, "today": today.isoformat(), "firstBusinessDay": fb.isoformat()}
     if event.get("probe"):
         # A diagnostic never writes jobs or sends prompts to a different provider.
         probe = event["probe"]
@@ -450,8 +539,18 @@ def handler(event, context):
             by_title[norm(t)] = r
     updates = list_coll("updates")
     known_books = {u.get("bookid") for u in updates.values() if u.get("bookid")}
-    portal = Portal()
-    recent = portal.recent()
+    scheduled = event.get("trigger") == "schedule"
+    try:
+        portal, recent, attempts = portal_recent_with_retry(CHECK_RETRY_WAITS if scheduled else (0,))
+    except Exception as ex:
+        if dry:
+            raise
+        check_failed(period, ex, scheduled, now.date())
+        if scheduled:
+            return {"failed": True, "period": period, "reason": failure_reason(ex)}
+        raise
+    if not dry:
+        check_recovered(period, recent, attempts)
     if event.get("trigger") == "schedule" and not dry:
         try:
             monthly_email(recent, period)
