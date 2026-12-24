@@ -139,6 +139,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);padding:0 4px}
 .vsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.vstep{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;border:1px solid var(--line);padding:14px;align-items:start}.vstep .btn,.vstep select{margin-top:8px}.vstep select{width:100%;border:1px solid var(--line);background:var(--bg);padding:9px;font-size:16px;min-height:42px}
 .vn{width:32px;height:32px;display:grid;place-items:center;background:var(--band);color:#fff;font:800 16px 'Red Hat Display',sans-serif}
 .okline{color:var(--ok);font-weight:700;font-size:14px;margin-top:6px}
+.sinbox{border:2px solid var(--line);padding:14px;margin:12px 0}.sinkv{border-collapse:collapse;width:100%;font-size:14.5px;margin:6px 0}.sinkv th{width:9.5em;text-align:left;vertical-align:top;color:var(--mute);font-weight:600;padding:5px 8px 5px 0}.sinkv td{padding:5px 0}.sinart{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.sinold,.sinnew{font-size:15px}.sinstat{display:flex;gap:22px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;font-size:15px}.sinerr{color:#c0392b;font-weight:700;font-size:14px;margin:6px 0}.sinwarn{color:#b9770e;font-size:14px;margin:3px 0}.sin3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.sinedit fieldset{border:1px solid var(--line);margin:10px 0;padding:10px}.sinedit label{display:block;margin:6px 0;font-size:14px}.sinedit input,.sinedit select{padding:6px;border:1px solid var(--line);background:var(--bg);color:inherit}.sinedit textarea{width:100%;font:inherit;font-size:14px;padding:6px;border:1px solid var(--line);background:var(--bg);color:inherit}
 .vt{font-size:14px}.vt td{vertical-align:top}
 .btn.big{min-height:52px;padding:8px 26px;font-size:16px}
 details.alt{margin-top:22px;border-top:1px solid var(--line);padding-top:8px}
@@ -222,10 +223,11 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <script src="docx.js"></script>
 <script src="regdocx.js?v=word2"></script>
 <script src="word-check.js"></script>
-<script src="final.js?v=word2"></script>
-<script src="hwp.js"></script>
+<script src="final.js?v=sin1"></script>
+<script src="hwp.js?v=sin1"></script>
+<script src="sinparse.js?v=sin1"></script>
 <script src="home.js"></script>
-<script src="workflow.js"></script>
+<script src="workflow.js?v=sin1"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

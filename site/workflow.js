@@ -14,13 +14,14 @@ let runningJob = false, A = null, idx = [], updates = {}, cur = null, view = 'li
 const chain = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sid = x => String(x).split('-').map(Number);
-const cmpId = (a, b) => { if (a.startsWith('add-') || b.startsWith('add-')) return a.localeCompare(b, 'en', { numeric: true }); const x = sid(a), y = sid(b); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
+// 본문 조문 "13-2", 부칙 조문 "add-2342-4"(부칙 제2342호 제4조) — 부칙은 본문 뒤로 정렬
+const sid = x => { const m = String(x).match(/^add-(d?\d+)-(\d+)(?:-(\d+))?$/); return m ? [1e9 + (parseInt(m[1].replace(/^d/, ''), 10) || 0), +m[2], +(m[3] || 0)] : String(x).split('-').map(Number); };
+const cmpId = (a, b) => { const x = sid(a), y = sid(b); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0) || (x[2] || 0) - (y[2] || 0); };
+const isAdd = id => /^add-/.test(String(id));
 const norm = s => String(s || '').replace(/\s+/g, '');
 const TOK = s => (s || '').match(/[가-힣A-Za-z0-9.,%]+|\s+|[^\s가-힣A-Za-z0-9]/g) || [];
-const addendumId = /^add-(\d+)-(\d+(?:-\d+)?)$/;
-const artLabel = id => addendumId.test(id) ? id.replace(addendumId, (_, no, article) => '부칙 제' + no + '호 ' + artLabel(article)) : '제' + id.replace('-', '조의') + (id.includes('-') ? '' : '조');
-const enLabel = id => addendumId.test(id) ? id.replace(addendumId, 'Addenda (Regulation No. $1), §$2') : '§' + id;
+const artLabel = id => KRXSIN.label(id);
+const enLabel = id => KRXSIN.enLabel(id);
 
 function write(path, body, merge) {
   if (!A.db) { A.toast('공유 저장소에 연결되어 있지 않아 저장할 수 없습니다'); return Promise.resolve(false); }
@@ -352,64 +353,16 @@ function fragsOf(cell) {
   const s = cleanCell(cell); if (!s || RE_NEW.test(s) || RE_DEL.test(s)) return [];
   return s.replace(RE_SAME, ' ').split(/-{2,}|―{2,}|─{2,}/).map(x => x.replace(RE_HEAD, '').replace(new RegExp('^\\s*(?:[' + CIRC + ']\\s*(?:[·∼~,]\\s*[' + CIRC + ']\\s*)*|\\d+(?:의\\d+)?\\.\\s*(?:[∼~]\\s*\\d+\\.)?|[가-하]\\.)'), '').replace(/[.,·\s]+$/, '').trim()).filter(x => /[가-힣A-Za-z0-9]/.test(x));
 }
-function changedLines(row) {
-  const old = row.o.split('\n'), revised = row.n.split('\n');
-  if (old.length !== revised.length) return row.n;
-  return revised.filter((line, i) => line.trim() !== old[i].trim()).join('\n');
-}
-function parseSin(blocks) {
-  const rows = [];
-  for (const b of blocks) if (b.type === 'table' && b.rows.length && b.rows.some(r => r.length >= 2)) {
-    // find the 현행 / 개정 columns from the header (some tables add a 비고 column on the right)
-    const hi = b.rows.findIndex(r => r.some(c => /^현행$/.test(String(c).replace(/\s/g, ''))));
-    const head = hi >= 0 ? b.rows[hi].map(c => String(c).replace(/\s/g, '')) : [];
-    let oc = head.findIndex(c => c === '현행'), nc = head.findIndex(c => /^개정/.test(c));
-    if (oc < 0) oc = 0; if (nc < 0) nc = Math.min(1, b.rows[0].length - 1);
-    for (const r of b.rows.slice(hi + 1)) rows.push([cleanCell(r[oc]), cleanCell(r[nc])]);
-  }
-  const body = rows.filter(([o, n]) => (o || n) && !(/^현행$/.test(o.replace(/\s/g, '')) && /^개정/.test(n.replace(/\s/g, ''))));
-  const arts = []; let cur = null;
-  let supplement = '';
-  const heading = /^부\s*칙\s*[<〈(]\s*제\s*(\d+)\s*호[^>〉)\n]*[>〉)]\s*/;
-  for (let [o, n] of body) {
-    const record = n.match(heading) || o.match(heading);
-    if (record) {
-      if (supplement !== record[1]) cur = null;
-      supplement = record[1];
-      o = o.replace(heading, ''); n = n.replace(heading, '');
-    } else if (/^부\s*칙/.test(o) || /^부\s*칙/.test(n)) {
-      throw new Error('unidentified-addendum');
-    }
-    const mh = n.match(RE_HEAD) || o.match(RE_HEAD);
-    if (mh && (RE_HEAD.test(n) || RE_HEAD.test(o))) {
-      const id = (supplement ? 'add-' + supplement + '-' : '') + mh[1] + (mh[2] ? '-' + mh[2] : '');
-      if (!cur || cur.id !== id) { cur = { id, kt: (mh[3] || '').trim(), change: 'modified', rows: [], para: 0 }; arts.push(cur); }
-      if (/^<\s*신\s*설\s*>$/.test(o)) cur.change = 'new';
-      if (/^(?:<\s*삭\s*제\s*>|삭제)$/.test(n.replace(RE_HEAD, '').trim())) cur.change = 'deleted';
-    }
-    if (!cur) continue;
-    cur.rows.push({ o, n });
-  }
-  for (const a of arts) {
-    const frags = [], paras = new Set(), items = [];
-    let p = 0;
-    for (const r of a.rows) {
-      const lead = (r.n.replace(RE_HEAD, '').trim() || r.o.replace(RE_HEAD, '').trim());
-      const mc = lead.match(new RegExp('^([' + CIRC + '])')); if (mc) p = CIRC.indexOf(mc[1]) + 1;
-      const mi = lead.match(/^(\d+)(?:의(\d+))?\.\s/);
-      if (/^[①-⑳ㆍ·~∼\s]*\(\s*현\s*행\s*과\s*같\s*음\s*\)$/.test(r.n)) continue;
-      const f = a.change === 'new' ? [r.n.replace(RE_HEAD, '').trim()].filter(Boolean) : RE_NEW.test(r.o) ? [r.n.replace(new RegExp('^\\s*[' + CIRC + ']\\s*'), '').trim()] : fragsOf(changedLines(r));
-      if (f.length) { frags.push(...f); if (p) paras.add(p); if (mi) items.push((p || 0) + ':' + mi[1] + (mi[2] ? '-' + mi[2] : '')); if (RE_NEW.test(r.o) && mc) r.newPara = p; }
-    }
-    a.frags = frags; a.paras = [...paras]; a.items = items;
-    a.koOld = a.rows.map(r => r.o).join('\n'); a.koNew = a.rows.map(r => r.n).join('\n');
-  }
-  return arts.filter(a => a.frags.length || a.change !== 'modified');
-}
+function parseSin(blocks) { return KRXSIN.parse(blocks).arts; } // 분석은 sinparse.js
 function sinHtml(rows) {
   const fmt = s => esc(s).replace(/(-{2,}|―{2,})/g, '<span class=same>$1</span>').replace(/(\(\s*(?:생\s*략|현\s*행\s*과\s*같\s*음)\s*\)|&lt;\s*신\s*설\s*&gt;|&lt;\s*삭\s*제\s*&gt;)/g, '<span class=same>$1</span>');
   const nfmt = s => { if (RE_NEW.test(s) || RE_DEL.test(s)) return fmt(s); const e = esc(s); return e.split(/(-{2,}|―{2,}|\(\s*(?:생\s*략|현\s*행\s*과\s*같\s*음)\s*\))/).map((x, i) => i % 2 ? `<span class=same>${x}</span>` : (x.replace(RE_HEAD, '').trim() && /[가-힣A-Za-z0-9]/.test(x.replace(new RegExp('^\\s*[' + CIRC + ']'), '').replace(/^\s*\d+\.\s*/, '')) && !RE_HEAD.test(x) ? `<mark class=kchg>${x}</mark>` : x)).join(''); };
   return `<div class=sint><div class=sinh><span>현행</span><span>개정</span></div>${rows.map(r => `<div class=sinr><div>${fmt(r.o)}</div><div>${RE_NEW.test(r.o) ? `<mark class=kchg>${esc(r.n)}</mark>` : nfmt(r.n)}</div></div>`).join('')}</div>`;
+}
+function regFromName(name) {
+  const n = norm(String(name || '').replace(/\.[^.]+$/, '').replace(/[_\-·()\[\]]/g, ''));
+  let best = null; for (const r of idx) if (!r.skipContent && n.includes(norm(r.regKo)) && (!best || norm(r.regKo).length > norm(best.regKo).length)) best = r;
+  return best ? best.no : '';
 }
 function guessReg(arts) {
   let best = null, bestScore = 0;
@@ -656,7 +609,7 @@ const AI_CHECKS = `검토 기준
 - 한 조문에 같은 문제가 여러 번 나오면 quote마다 따로 적는다.
 - 지적끼리 quote가 겹치면 안 된다. 한 quote가 다른 quote를 포함하면 하나로 합쳐 한 번에 고친다 (수정안을 차례로 적용할 수 있어야 함).`;
 function aiTarget(u, a, ctx) {
-  const ko = a.sinRows ? a.sinRows.map(r => `현행: ${r.o}\n개정: ${r.n}`).join('\n') : `개정 전: ${a.koOld}\n개정 후: ${a.koNew}`;
+  const ko = a.sinRows ? a.sinRows.map(r => `현행: ${r.o}\n개정: ${r.n}${r.r && r.r !== r.n ? `\n개정 후 전문(-----로 생략된 부분을 현행 문구로 복원): ${r.r}` : ''}`).join('\n') : `개정 전: ${a.koOld}\n개정 후: ${a.koNew}`;
   return `## 번역 규칙
 ${cfgRules}
 
@@ -793,7 +746,64 @@ async function aiAll(uid, again) {
 }
 
 // ---------- 번역 검증 화면 ----------
-let vf = { sin: null, sinName: '', doc: null, docName: '', no: '', busy: false };
+let vf = { sin: null, sinName: '', sinRes: null, sinView: '', doc: null, docName: '', no: '', busy: false };
+// 대비표 분석 결과 패널
+function sinPanel() {
+  const res = vf.sinRes; if (!res) return '';
+  const arts = vf.sin || [], reg = idx.find(x => x.no === vf.no);
+  const locs = arts.reduce((n, a) => n + (a.changes || []).length, 0), chk = arts.filter(a => (a.warn || []).length).length;
+  const where = (a, c) => `${c.para ? `제${c.para}항` : ''}${c.table ? ` 표 ${c.row + 1}행 ${c.col + 1}열` : ' 본문'}`;
+  const warns = res.warnings.map(w => `<div class="${w.lv === 'error' ? 'sinerr' : 'sinwarn'}">⚠ ${esc(w.msg)}</div>`).join('');
+  const card = a => {
+    const tgt = artLabel(a.id) + (a.paras && a.paras.length === 1 ? `제${a.paras[0]}항` : '');
+    const ch = (a.changes || []).filter(c => c.old || c.new);
+    return `<div class=sinart><table class=sinkv><tr><th>변경 대상</th><td><b>${esc(tgt)}</b>${a.kt ? ` <span class=meta>(${esc(a.kt)})</span>` : ''}${a.edited ? ' <span class=meta>· 담당자 수정</span>' : ''}</td></tr>
+<tr><th>개정 유형</th><td>${esc(a.kind || CH[a.change])}${a.note ? ` <span class=meta>· 비고: ${esc(a.note)}</span>` : ''}</td></tr>
+${ch.map(c => `<tr><th>${esc(where(a, c))}</th><td><div class=sinold>🔴 현행　${esc(c.old || '(없음)')}</div><div class=sinnew>🟢 개정　${esc(c.new || '(삭제)')}</div>${c.sure === false ? `<div class=sinwarn>확인 필요: ${esc(c.why || '위치 추정')}</div>` : c.confirmedBy ? `<div class=meta>${esc(c.confirmedBy)}와 같은 변경으로 확인</div>` : ''}</td></tr>`).join('')}
+${(a.warn || []).length ? `<tr><th>확인 필요</th><td>${a.warn.map(w => `<div class=sinwarn>${esc(w)}</div>`).join('')}</td></tr>` : ''}</table></div>`;
+  };
+  const cmp = vf.sinView === 'cmp' ? arts.map(a => `<h4>${esc(artLabel(a.id))}</h4><div class=sint><div class="sinh sin3"><span>현행</span><span>개정안(원문)</span><span>개정 후 전문(복원)</span></div>${a.rows.map(r => `<div class="sinr sin3"><div>${esc(r.o)}</div><div>${esc(r.n)}</div><div>${hlNew(r.r ?? r.n, a)}</div></div>`).join('')}</div>`).join('') : '';
+  const edit = vf.sinView === 'edit' ? `<div class=sinedit>${arts.map((a, i) => `<fieldset><legend>${esc(artLabel(a.id))}</legend>
+<label>조문 번호 <input class=se data-i=${i} data-f=id value="${esc(a.id)}"></label> <span class=meta>본문은 4, 13-2 · 부칙은 add-제○호-조 (예: add-2342-4)</span>
+<label>제목 <input class=se data-i=${i} data-f=kt value="${esc(a.kt || '')}"></label>
+<label>구분 <select class=se data-i=${i} data-f=change>${['modified', 'new', 'deleted'].map(k => `<option value=${k} ${a.change === k ? 'selected' : ''}>${CH[k]}</option>`).join('')}</select></label>
+<label>개정 후 국문 전문 <textarea class=se data-i=${i} data-f=koNew rows=6>${esc(a.koNew || '')}</textarea></label>
+<button class=lnk data-act=sin-del data-i=${i}>이 조문 빼기</button></fieldset>`).join('')}
+<div class=wftools><button class="btn primary" data-act=sin-save>수정 내용 적용</button> <button class=btn data-act=sin-add>조문 추가</button></div></div>` : '';
+  return `<div class=sinbox><div class=lb2><b>신구조문대비표 분석 결과</b></div>${warns}
+<table class=sinkv><tr><th>규정명</th><td>${reg ? esc(reg.regKo) : '<span class=fixc>규정을 선택해 주세요</span>'}</td></tr></table>
+${arts.map(card).join('')}
+<div class=sinstat><span>변경 사항 <b>${locs}</b>개 위치</span><span>변경 조문 <b>${arts.length}</b>건</span><span class="${chk ? 'fixc' : ''}">확인 필요 <b>${chk}</b>건</span></div>
+<div class=wftools><button class="btn${vf.sinView === 'cmp' ? ' on' : ''}" data-act=sin-cmp>원문 비교</button> <button class="btn${vf.sinView === 'edit' ? ' on' : ''}" data-act=sin-edit>인식 결과 수정</button> <button class="btn primary" data-act=verify ${vf.sin && vf.doc && vf.no && A.canWrite && !vf.busy ? '' : 'disabled'} title="${vf.doc ? '' : '3번에서 새 번역본을 올리면 시작할 수 있습니다'}">번역 검증 시작</button>${vf.doc ? '' : ' <span class=meta>3번에서 새 번역본(.docx)을 올리면 시작할 수 있습니다</span>'}</div>
+${cmp}${edit}</div>`;
+}
+function hlNew(text, a) {
+  let h = esc(text);
+  for (const c of a.changes || []) if (c.new) { const e = esc(c.new); h = h.split(e).join(`<mark class=kchg>${e}</mark>`); }
+  return h;
+}
+function sinApplyEdits() {
+  const arts = vf.sin || [];
+  document.querySelectorAll('.sinedit .se').forEach(el => { const a = arts[+el.dataset.i]; if (a) a['_' + el.dataset.f] = el.value; });
+  for (const a of arts) {
+    const id = (a._id ?? a.id).trim(), koNew = a._koNew ?? a.koNew;
+    const changed = id !== a.id || (a._kt ?? a.kt) !== a.kt || (a._change ?? a.change) !== a.change || koNew !== a.koNew;
+    if (changed) {
+      a.id = id; a.kt = a._kt ?? a.kt; a.change = a._change ?? a.change;
+      if (koNew !== a.koNew) {
+        a.koNew = koNew;
+        a.changes = a.change === 'new' ? [{ old: '', new: koNew, sure: true }] : KRXSIN.diffChanges(a.koOld, koNew);
+        a.frags = a.changes.filter(c => c.new).map(c => c.new);
+        a.paras = [...new Set(a.changes.map(c => c.para).filter(Boolean))];
+      }
+      a.warn = []; a.edited = true; a.kind = KRXSIN.kindOf(a);
+    }
+    ['_id', '_kt', '_change', '_koNew'].forEach(k => delete a[k]);
+  }
+  vf.sin = arts.filter(a => a.id);
+  vf.sinRes.warnings = vf.sinRes.warnings.filter(w => w.lv !== 'error' || !vf.sin.length);
+  vf.sinView = '';
+}
 async function verifyHtml() {
   const opts = idx.filter(r => !r.skipContent).map(r => `<option value="${r.no}" ${vf.no === r.no ? 'selected' : ''}>${esc(r.regKo)}</option>`).join('');
   const sinArts = vf.sin || [];
@@ -807,17 +817,23 @@ async function verifyHtml() {
   return `<div class=dh><button class="btn back" id=back>← 목록</button><h2>번역 검증</h2></div>
 <p class=desc>KRX 법무포털 규정 화면의 <b>신구조문</b> 버튼으로 받은 신·구조문대비표와 번역업체가 보낸 새 번역본(.docx)을 올리면, 바뀐 조문마다 국문 개정 내용이 빠짐없이 반영됐는지, 바뀌지 않은 부분을 기존 번역과 다르게 고치지 않았는지, 번역이 정확하고 적절한지 검토해 수정안을 제안합니다.</p>
 <div class=vsteps>
-<div class=vstep><div class=vn>1</div><div><b>신·구조문대비표</b><div class=meta>.hwp 또는 .hwpx</div><label class="btn up">파일 선택<input type=file id=vf-sin accept=".hwp,.hwpx" hidden></label> <span class=meta>${esc(vf.sinName || '')}</span>${vf.sin ? `<div class=okline>바뀐 조문 ${vf.sin.length}개를 찾았습니다</div>` : ''}</div></div>
+<div class=vstep><div class=vn>1</div><div><b>신·구조문대비표</b><div class=meta>.hwp 또는 .hwpx</div><label class="btn up">파일 선택<input type=file id=vf-sin accept=".hwp,.hwpx" hidden></label> <span class=meta>${esc(vf.sinName || '')}</span>${vf.sin ? `<div class=okline>바뀐 조문 ${vf.sin.length}개를 찾았습니다</div>` : vf.sinRes ? '<div class=sinerr>바뀐 조문을 인식하지 못했습니다</div>' : ''}</div></div>
 <div class=vstep><div class=vn>2</div><div><b>규정</b><div class=meta>대비표의 조문 제목으로 자동 선택됩니다</div><select id=vf-reg><option value="">규정 선택</option>${opts}</select><div class=wfrow><label>개정(공포)일<input type=date id=vf-date></label><label>시행일<input type=date id=vf-start></label></div></div></div>
 <div class=vstep><div class=vn>3</div><div><b>새 번역본</b><div class=meta>.docx · 조문마다 "§번호. 제목" 줄로 시작 (전문이든 개정 조문만이든 가능)</div><label class="btn up">파일 선택<input type=file id=vf-doc accept=".docx" hidden></label> <span class=meta>${esc(vf.docName || '')}</span>${vf.doc ? `<div class=okline>번역본에서 조문 ${vf.doc.arts.length}개를 읽었습니다</div>` : ''}</div></div>
 </div>
+${sinPanel()}
 ${match}
 <div class=wftools><button class="btn primary big" data-act=verify ${vf.sin && vf.doc && vf.no && A.canWrite && !vf.busy ? '' : 'disabled'}>${vf.busy ? '검증 준비 중…' : '검증 시작'}</button><span class=meta>시작하면 사례가 만들어지고 규칙 검사와 AI 검토가 이어서 진행됩니다.</span></div>
 <details class=alt><summary>신·구조문대비표 없이 개정 후 국문 전문을 붙여 넣어 바뀐 조문 찾기</summary>${await newHtml(true)}</details>`;
 }
 async function onSinFile(f) {
-  try { const r = await KRXHWP.read(f); const arts = parseSin(r.blocks); if (!arts.length) { vf.sin = null; vf.sinName = ''; render(); A.toast('대비표에서 바뀐 조문을 찾지 못했습니다'); return; } vf.sin = arts; vf.sinName = f.name; vf.no = (await guessReg(arts)) || idx.find(r => f.name.split('_')[0].trim() === r.regKo)?.no || ''; }
-  catch (e) { vf.sin = null; vf.sinName = ''; render(); A.toast(e && e.message === 'unidentified-addendum' ? '부칙 번호를 확인할 수 없습니다. 원본의 부칙 제목을 확인해 주세요' : e && e.message === 'distribution' ? '배포용(보호된) 한글 문서는 읽을 수 없습니다' : e && e.message === 'password' ? '암호가 걸린 문서입니다' : '한글 문서를 읽지 못했습니다'); return; }
+  try {
+    const r = await KRXHWP.read(f); const res = KRXSIN.parse(r.blocks);
+    vf.sinRes = res; vf.sinName = f.name; vf.sinView = ''; vf.sin = res.arts.length ? res.arts : null;
+    vf.no = regFromName(f.name) || (res.arts.length && (await guessReg(res.arts))) || vf.no;
+    if (!res.arts.length) A.toast('대비표에서 바뀐 조문을 찾지 못했습니다. 아래 경고를 확인해 주세요');
+  }
+  catch (e) { vf.sin = null; vf.sinRes = null; vf.sinName = ''; render(); A.toast(e && e.message === 'distribution' ? '배포용(보호된) 한글 문서는 읽을 수 없습니다' : e && e.message === 'password' ? '암호가 걸린 문서입니다' : '한글 문서를 읽지 못했습니다'); return; }
   render();
 }
 async function onDocFile(f) {
@@ -835,9 +851,9 @@ async function startVerify() {
   if (!ok) { vf.busy = false; render(); return; }
   for (const s of vf.sin) {
     const b = bm[s.id] || {}, d = dm[s.id];
-    await write(`updates/${uid}/articles/${s.id}`, { id: s.id, change: s.change, kt: s.kt || b.kt || '', koOld: s.koOld, koNew: s.koNew, sinRows: s.rows.map(x => ({ o: x.o, n: x.n })), koFrag: s.frags, koParas: s.paras, koItems: s.items, enOld: b.en || '', et: b.et || '', draft: '', draftTitle: '', final: '', finalTitle: '', review: null, note: '', vendorText: d ? d.text : '', vendorTitle: d ? d.title : '', vendorHl: d ? d.hl.flat() : [], vendorFile: vf.docName, vendorAt: now, updatedAt: now });
+    await write(`updates/${uid}/articles/${s.id}`, { id: s.id, change: s.change, kt: s.kt || b.kt || '', koOld: s.koOld, koNew: s.koNew, sinRows: s.rows.map(x => ({ o: x.o, n: x.n, ...(x.r !== undefined ? { r: x.r } : {}) })), ...(s.add ? { addenda: s.add } : {}), sinChanges: (s.changes || []).map(c => ({ old: c.old, new: c.new, para: c.para || 0, table: !!c.table, sure: c.sure !== false })), kind: s.kind || '', sinNote: s.note || '', koFrag: s.frags, koParas: s.paras, koItems: s.items, enOld: b.en || '', et: b.et || '', draft: '', draftTitle: '', final: '', finalTitle: '', review: null, note: '', vendorText: d ? d.text : '', vendorTitle: d ? d.title : '', vendorHl: d ? d.hl.flat() : [], vendorFile: vf.docName, vendorAt: now, updatedAt: now });
   }
-  vf = { sin: null, sinName: '', doc: null, docName: '', no: '', busy: false };
+  vf = { sin: null, sinName: '', sinRes: null, sinView: '', doc: null, docName: '', no: '', busy: false };
   openCase(uid);
   setTimeout(() => aiAll(uid), 1500);
 }
@@ -1045,6 +1061,10 @@ function bind() {
     if (act === 'brief') return exportBrief(cur);
     if (act === 'briefdocx') return exportBriefDocx(cur);
     if (act === 'verify') return startVerify();
+    if (act === 'sin-cmp' || act === 'sin-edit') { const v = act.slice(4); vf.sinView = vf.sinView === v ? '' : v; return render(); }
+    if (act === 'sin-save') { sinApplyEdits(); return render(); }
+    if (act === 'sin-del') { sinApplyEdits(); vf.sinView = 'edit'; (vf.sin || []).splice(+t.dataset.i, 1); if (!vf.sin.length) vf.sin = null; return render(); }
+    if (act === 'sin-add') { sinApplyEdits(); vf.sinView = 'edit'; vf.sin = vf.sin || []; vf.sin.push({ id: '', kt: '', change: 'modified', rows: [], koOld: '', koNew: '', changes: [], frags: [], paras: [], items: [], warn: ['담당자가 직접 추가한 조문'] }); vf.sinRes = vf.sinRes || { warnings: [], arts: [] }; return render(); }
     if (act === 'ai') { t.disabled = true; t.textContent = 'AI 검토 중…'; await aiReview(cur, arts[aid]); return; }
     if (act === 'aiall') return aiAll(cur);
     if (act === 'airerun') { const n = caseArts().filter(a => a.vendorText && a.change !== 'deleted').length; if (!confirm(`검수 OK한 조문을 포함해 ${n}개 조문을 지금의 최종 번역 기준으로 다시 검토합니다.\n조문당 2~3분 걸리고, 기존 AI 검토 결과는 새 결과로 바뀝니다. 계속할까요?`)) return; return aiAll(cur, true); }

@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const source = fs.readFileSync('site/workflow.js', 'utf8').split('let aiRunning =')[0];
+const source = fs.readFileSync('site/sinparse.js', 'utf8') + '\n' + fs.readFileSync('site/workflow.js', 'utf8').split('let aiRunning =')[0];
 const {parseSin, splitVendor} = vm.runInNewContext('(() => {' + source + '\nreturn {parseSin, splitVendor};}})();');
 const rows = [
   ['비고', '개 정 안', '현 행'],

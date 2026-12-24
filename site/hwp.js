@@ -136,7 +136,8 @@ function finishTable(t) {
   for (const c of t.cells) if (c.row < nR && c.col < nC) rows[c.row][c.col] = c.parts.join('\n').replace(/\n+$/, '');
   return { type: 'table', rows };
 }
-function tableText(tb) { return tb.rows.map(r => r.join(' | ')).join('\n'); }
+// 표 안의 표: 행마다 한 줄, 칸은 ' | ' 로 구분(칸 안의 줄바꿈은 띄어쓰기로) → 행·열 구조 유지
+function tableText(tb) { return tb.rows.map(r => r.map(c => String(c).replace(/\s*\n\s*/g, ' ').trim()).join(' | ')).join('\n'); }
 
 async function readHwp(buf) {
   const c = cfb(buf);
@@ -161,25 +162,21 @@ async function readHwpx(buf) {
   if (!names.length) throw new Error('not_hwpx');
   const blocks = [];
   const local = n => n.localName || n.nodeName.split(':').pop();
-  function cellText(node) {
-    const name = local(node);
-    if (name === 't') return node.textContent;
-    if (name === 'lineBreak') return '\n';
-    if (name === 'tab') return '\t';
-    const parts = [...node.children].map(cellText).filter(Boolean);
-    if (name === 'tr') return parts.join(' | ');
-    return parts.join(['tbl', 'subList'].includes(name) ? '\n' : '');
-  }
+  const ptext = p => { let s = ''; p.querySelectorAll('*').forEach(n => { const ln = local(n); if (ln === 't') s += n.textContent; else if (ln === 'lineBreak') s += '\n'; else if (ln === 'tab') s += '\t'; }); return s; };
+  // 문단 글자(안쪽 표 제외) + 안쪽 표는 tableText 줄로
+  const ptextOwn = p => { let s = ''; const rec = n => { for (const c of n.children) { const ln = local(c); if (ln === 'tbl') continue; if (ln === 't') s += c.textContent; else if (ln === 'lineBreak') s += '\n'; else if (ln === 'tab') s += '\t'; else if (c.children.length) rec(c); } }; rec(p); return s; };
+  const subTables = n => { const out = []; const rec = x => { for (const c of x.children) { if (local(c) === 'tbl') out.push(c); else if (c.children.length) rec(c); } }; rec(n); return out; };
+  const cellText = tc => { const parts = []; const rec = n => { for (const c of n.children) { const ln = local(c); if (ln === 'p') { const t = ptextOwn(c); if (t) parts.push(t); for (const st of subTables(c)) parts.push(tableText({ rows: tblRows(st) })); } else if (ln === 'tbl') parts.push(tableText({ rows: tblRows(c) })); else if (c.children.length) rec(c); } }; rec(tc); return parts.join('\n'); };
+  const tblRows = t => { const rows = []; const rec = n => { for (const c of n.children) { const ln = local(c); if (ln === 'tr') rows.push([...c.children].filter(x => local(x) === 'tc').map(cellText)); else if (ln !== 'tbl' && c.children.length) rec(c); } }; rec(t); return rows; };
   const walk = (node, out) => {
     for (const c of node.children) {
       const ln = local(c);
       if (ln === 'tbl') {
         const rows = [];
-        for (const tr of [...c.children].filter(x => local(x) === 'tr')) rows.push([...tr.children].filter(x => local(x) === 'tc').map(cellText));
-        out.push({ type: 'table', rows });
+        out.push({ type: 'table', rows: tblRows(c) });
       } else if (ln === 'p') {
-        const tbls = [...c.getElementsByTagNameNS('*', 'tbl')];
-        if (tbls.length) walk(c, out); else out.push({ type: 'p', text: cellText(c) });
+        const tbls = subTables(c); // 바깥 표만(안쪽 표는 칸 내용으로 읽힘)
+        if (tbls.length) walk({ children: tbls }, out); else out.push({ type: 'p', text: ptext(c) });
       } else if (c.children && c.children.length) walk(c, out);
     }
   };
