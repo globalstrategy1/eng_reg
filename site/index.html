@@ -202,6 +202,7 @@ details{margin-top:8px}summary{cursor:pointer;font-size:13.5px;color:var(--mute)
 <div class=banner id=banner></div>
 <div class=filters id=filters>
 <input type=search id=q placeholder="규정·조문·용어·문구 검색" autocomplete=off>
+<a class=btn id=termrefs href="term-conflicts.html" hidden>용어·부칙 대조 목록</a>
 <select id=fcat aria-label="유형"></select>
 <select id=freg aria-label="규정"></select>
 <select id=fsort aria-label="정렬" hidden><option value="">조문 순</option><option value="sev">중요도 높은 순 (상→중→하)</option><option value="sevr">중요도 낮은 순 (하→중→상)</option></select>
@@ -264,6 +265,7 @@ function visible() {
 }
 
 function fillFilters() {
+  $('#termrefs').hidden = tab !== 'terms';
   const fc = $('#fcat'), fr = $('#freg');
   if (tab === 'finds') {
     const codes = [...new Set(F.map(f => f.code))].sort();
@@ -598,6 +600,8 @@ ${x.en ? `<div class=blk><span class=lb>영문</span><p>${esc(x.en)}</p></div>` 
     const isCustom = choice && !opts.some(o => o.v === choice);
     body = `<div class=dh><button class="btn back" id=back>← 목록</button><h2>${esc(x.ko)}</h2><span class="sev ${esc(x.pri)}">${esc(priL(x.pri))}</span></div>
 <p class=desc>${esc(x.why)}</p>
+${x.state ? `<details><summary>용어집 v47 원자료</summary><p>자료 상태 · ${esc(x.state)}<br>처음 나온 규정 · ${esc(x.first)}<br>사용 규정 · ${esc(x.regs)}</p><p>정리 대상 표현 · ${esc(x.sourceVariants || '없음')}</p></details>` : ''}
+${(x.references||[]).map(r=>`<a href="term-conflicts.html#${esc(r.anchor)}">${esc(r.label)} 확인</a>`).join(' · ')}
 ${SHOW_AOI ? '<div id=tcmp><p class=meta>국문·영문 대조를 불러오는 중…</p></div>' : ''}
 <label class=f>통일할 영문 표현</label>
 <div class=vars role=radiogroup>
